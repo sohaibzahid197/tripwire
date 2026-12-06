@@ -29,3 +29,4 @@ Content-property CQL indexing unproven; external MCP needs admin toggle; disk 13
 - 2026-12-06 M9 Rovo agent + 4 actions: live-tested in Rovo chat (US7 pass; 2 bugs found and fixed). 133 tests.
 - 2026-12-06 M11: rovo:mcp + app.rovo + skill.md; page_changed tripwire live-tested (FR14 pass). MCP call from Rovo Studio not verified. 140 tests.
 - 2026-12-06 M12 QA: 153 tests, 93.5% coverage, perf 500 tripwires ≈53 s, security review; 9 bugs fixed (0 open critical/high). Hourly log + 2nd-user checks pending.
+- 2026-12-06 M13: production v2.0.0, public GitHub repo, distribution 'Sharing with anyone' + install link generated. README link + 2nd-site install pending.

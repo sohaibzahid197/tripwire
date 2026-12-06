@@ -94,3 +94,10 @@ Unit: 133/133.
   - the register shows At risk 1 · Needs review 2 · Healthy 1.
   PASS.
 - Not verified yet: the next hourly log line (install=confluence, no error for page 2850826); the second-user restriction tests; the clean install on a second site (M13).
+
+## M13 — Ship (2026-12-06)
+- Hourly fix confirmed in logs (13:24 UTC): `install=confluence start=0 checked=4 … errors=0`.
+- Production deploy: v2.0.0.
+- Public repo https://github.com/sohaibzahid197/tripwire: a single-commit snapshot (no private history), author shown via GitHub noreply, no personal email in the files.
+- Distribution: "Sharing with anyone" for Confluence + Jira. Support contact is GitHub issues; privacy and terms link to PRIVACY.md and TERMS.md; personal data: No (account IDs stay only in the customer's own page properties). Installation link generated.
+- Pending: the install link still needs adding to the README (the browser tool won't read signed links, so it must be copied manually). Clean install on a second site is not done yet (needs a second free site created by the account owner).
