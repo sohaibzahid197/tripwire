@@ -253,15 +253,18 @@ export class DemoService {
   async spaces(): Promise<Array<{ id: string; key: string; name: string }>> {
     const res = await withRetry(() =>
       this.d.user.requestConfluence(
-        route`/wiki/api/v2/spaces?limit=50&type=global&status=current`,
+        route`/wiki/api/v2/spaces?limit=50&status=current`,
         { headers: JSON_HEADERS },
       ),
     );
     if (!res.ok) throw await toAppError(res, "spaces");
     const body = (await res.json()) as {
-      results?: Array<{ id: string; key: string; name: string }>;
+      results?: Array<{ id: string; key: string; name: string; type?: string }>;
     };
-    return (body.results ?? []).map((s) => ({
+    // Any space type works (new sites start with an "onboarding" space). Personal spaces go last.
+    const all = body.results ?? [];
+    const ordered = [...all.filter((s) => s.type !== "personal"), ...all.filter((s) => s.type === "personal")];
+    return ordered.map((s) => ({
       id: String(s.id),
       key: s.key,
       name: s.name,

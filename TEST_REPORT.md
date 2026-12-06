@@ -101,3 +101,21 @@ Unit: 133/133.
 - Public repo https://github.com/sohaibzahid197/tripwire: a single-commit snapshot (no private history), author shown via GitHub noreply, no personal email in the files.
 - Distribution: "Sharing with anyone" for Confluence + Jira. Support contact is GitHub issues; privacy and terms link to PRIVACY.md and TERMS.md; personal data: No (account IDs stay only in the customer's own page properties). Installation link generated.
 - Pending: the install link still needs adding to the README (the browser tool won't read signed links, so it must be copied manually). Clean install on a second site is not done yet (needs a second free site created by the account owner).
+
+## M13b — Clean install as a judge (production v2.1.0, 6 Dec 2026)
+
+New free site (Confluence + Jira, trial, no card entered), installed from the README's distribution link.
+
+| README step | Result |
+|---|---|
+| Install in Confluence + Jira | Pass. Jira first try; Confluence failed once, then installed on retry |
+| 1. Apps → Tripwire | Pass, register shows the empty state |
+| 2. Load demo data | **Failed on v2.0.0** (space list empty: new site's space has type `onboarding`; B17). Fixed + deployed v2.1.0, then Pass: TRIPDEMO, 12 issues, 3 pages, Revisit TRIPDEMO-13 in ~40 s |
+| 3. Register | Pass after page reload: At risk / Needs review / Healthy, at risk first. The empty state has no Refresh button, so a reload is needed |
+| 4. Respond → Reaffirm with new limit | Pass: Healthy; TRIPDEMO-13 → Done with the note as a comment |
+| 5. Jira panel on TRIPDEMO-1 | Pass: "1 decision depends on this issue" (first attempt failed during a local network outage, not the app) |
+| 6. Move TRIPDEMO-2 due date + Check now | Pass: At risk, new Revisit TRIPDEMO-14 (13 was closed) |
+| 7. Rovo | Not tested: Rovo not enabled on the new site |
+| 8. Remove demo data | Pass: pages + project trashed, register back to empty (first live test) |
+
+New low bug B18 (stale Revisit key in demo status line).

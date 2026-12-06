@@ -85,6 +85,11 @@ describe('DemoService (US8)', () => {
     await expect(demo.run('project')).rejects.toThrow(/already exists/);
   });
 
+  test('spaces: lists any space type (a new site has only an onboarding space), personal last', async () => {
+    const { demo } = setup();
+    expect((await demo.spaces()).map((s) => s.key)).toEqual(['EO', '~me']);
+  });
+
   test('pages step needs a space and the issues', async () => {
     const { demo } = setup();
     await expect(demo.run('pages')).rejects.toThrow(/space/);

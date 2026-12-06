@@ -18,5 +18,7 @@
 | B14 | Medium | M12 review | Editors could make the app create items in projects they can't create in | Fixed (`CREATE_ISSUES` check) |
 | B15 | Low | M12 review | Demo loader: a mid-step failure duplicated pages; a timed-out project create was unrecoverable | Fixed |
 | B16 | Low | M10 | Remove then reload: Jira keeps TRIPDEMO's key while it's in the trash | Open, documented |
+| B17 | High | M13 clean install | On a brand-new site the demo space list is empty: the default space has type "onboarding" and the loader asked only for "global" spaces | Fixed (v2.1.0 production), verified live on a new site |
+| B18 | Low | M13 clean install | Register's demo status line keeps the first Revisit key (TRIPDEMO-13) after a later trip creates a new one (TRIPDEMO-14) | Open, cosmetic |
 
 Open critical/high: **0**.

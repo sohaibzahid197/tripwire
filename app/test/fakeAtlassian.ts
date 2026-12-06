@@ -129,7 +129,7 @@ export class FakeAtlassian implements ProductClient {
       return res(200, { id: m[1], body: { storage: { value: this.bodies.get(m[1]!) ?? '' } } });
     }
     if (path.startsWith('/wiki/api/v2/spaces') && method === 'GET') {
-      return res(200, { results: [{ id: '753665', key: 'EO', name: 'Engineering' }] });
+      return res(200, { results: [{ id: '9', key: '~me', name: 'Me', type: 'personal' }, { id: '753665', key: 'EO', name: 'Engineering', type: 'onboarding' }] });
     }
 
     // ---- Jira ----
