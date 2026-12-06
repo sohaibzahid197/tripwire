@@ -1,0 +1,103 @@
+modules:
+  macro:
+    - key: tw-poc-macro
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+      title: Tripwire POC
+  jira:issuePanel:
+    - key: tw-poc-panel
+      resource: main
+      render: native
+      resolver:
+        function: resolver
+      title: Tripwire POC
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  scheduledTrigger:
+    - key: tw-poc-cron
+      function: cron
+      interval: hour
+  jira:entityProperty:
+    - key: tw-links-index
+      entityType: issue
+      propertyKey: tripwire-links
+      values:
+        - path: decisions.id
+          type: string
+          searchAlias: tripwireDecision
+  confluence:contentProperty:
+    - key: tw-decision-index
+      propertyKey: tripwire_decision
+      values:
+        - path: health
+          type: string
+          searchAlias: tripwire_health
+        - path: ownerId
+          type: user
+          searchAlias: tripwire_owner
+        - path: lastCheckedAt
+          type: date
+          searchAlias: tripwire_checked
+  rovo:agent:
+    - key: tw-poc-agent
+      name: Tripwire POC
+      description: Test agent that reports Tripwire POC check results.
+      prompt: >
+        You are the Tripwire POC agent. When the user asks about checks, runs,
+        or decisions, call the list-checks action and summarise the results,
+        quoting the timestamps and counts exactly. Never invent data.
+      conversationStarters:
+        - Show the latest Tripwire checks
+      actions:
+        - list-checks
+  action:
+    - key: list-checks
+      name: List Tripwire checks
+      function: listChecks
+      actionVerb: GET
+      description: Returns the most recent Tripwire POC check runs (time, source, Jira issue count) and issues linked to decisions.
+      inputs:
+        limit:
+          title: Limit
+          type: integer
+          required: false
+          description: How many runs to return (default 5).
+  rovo:mcp:
+    - key: tw-poc-mcp
+      name: Tripwire POC MCP
+      tools:
+        - list-checks
+  function:
+    - key: listChecks
+      handler: index.listChecks
+    - key: resolver
+      handler: index.handler
+    - key: cron
+      handler: index.cron
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+    - read:page:confluence
+    - read:confluence-props
+    - write:confluence-props
+    - write:page:confluence
+    - search:confluence
+    - read:graph:user:atlassian
+app:
+  rovo:
+    tag: tripwire
+    description: Decisions that warn you when their assumptions stop being true.
+    keywords:
+      - decisions
+      - assumptions
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/d9f4cf82-886b-4f24-b107-c0e0055a89ff

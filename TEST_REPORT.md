@@ -1,0 +1,96 @@
+# Test Report
+
+Only tests that were actually run are listed. Evidence = command output or screenshot reference.
+
+## Automated (Jest) — run 5 Dec 2026
+| ID | Area | Tests | Result | Evidence |
+|---|---|---|---|---|
+| UT-DOM | Domain core: evaluators (4 kinds, boundaries, missing data), health derivation, hysteresis, unknown handling, idempotency, respond (reaffirm/revise/supersede), history cap, validation | 73 | PASS | `npx jest --coverage`: 74/74 pass; domain lines 100%, branches 96.8% |
+| UT-VER | Version smoke | 1 | PASS | same run |
+
+## Live (demo site one-atlas-huty)
+| ID | Test | Result | Evidence |
+|---|---|---|---|
+| LV-001 | Real app `tripwire` deploys to development and installs in Jira + Confluence | PASS | `forge deploy` / `forge install` output, 5 Dec |
+| LV-002 | POC app uninstalled from both products | PASS | `forge uninstall` output |
+
+## M4 live test — 5 Dec 2026 (one-atlas-huty, development, app v3)
+| Check | Result |
+|---|---|
+| Macro "Tripwire decision" inserts and renders the empty state on page 3014675 | PASS |
+| Record decision saves the `tripwire_decision` property and the `tripwire-decision` + `tripwire-healthy` labels | PASS |
+| Text fields kept only the last typed character (controlled inputs over the native bridge) | FAIL → fixed (switched to `defaultValue`) → PASS |
+| Edit decision updates the title | PASS |
+| "Check it now" preview reads MSD-1's real due date; "Watch this assumption" is enabled after preview | PASS |
+| Saving the assumption stores the tripwire (state ok, baseline) and writes the MSD-1 `tripwire-links` entry | PASS |
+| Open: the preview label said "28 Aug 2025" but stored "29 Aug 2025" (likely date/timezone formatting) | OPEN, fix in M5 |
+| Open: the DatePicker shows a stray default (2/18/1993) when empty | OPEN, fix in M5 |
+| Not tested: permission denial for non-editors (needs a second user) | — |
+
+## M5 live test (6 Dec 2026, dev v3.2+)
+| Check | Result |
+|---|---|
+| Unit: engine tests (US3 detection, evidence, single Revisit, closed→replaced, unassignable owner, no issue type, review-only, runAll budget) | PASS (108/108) |
+| MSD-1 due date moved to 14 Feb 2027 → "Check now" marks it "No longer holds", health **At risk**, labels `tripwire-at-risk` | PASS |
+| Evidence: "Due date 14 Feb 2027 is after the limit 1 Feb 2027 (was: Due 29 Aug 2025 · limit 1 Feb 2027)" | PASS |
+| Revisit item MSD-19 "Revisit: Launch onboarding portal in Q1": a Task assigned to the owner, linked to MSD-1, with a link to the page | PASS |
+| Second "Check now" creates no new item (JQL finds only MSD-19) | PASS |
+| asApp Jira calls work from the Confluence installation | PASS |
+| Previous "28 vs 29 Aug" note: not a bug (misread of a scaled screenshot); the stored value and label agree | CLOSED |
+| Stray date "2/18/1993" was the DatePicker's default placeholder, now replaced with "Choose a date" | FIXED (not re-checked live) |
+| Hourly trigger running the new engine (Confluence install only) | PENDING next hourly run |
+
+## M6–M7 live test (6 Dec 2026)
+| Check | Result |
+|---|---|
+| Unit: respond (reaffirm with new limit, without, revise with no Done transition, supersede is terminal, empty note rejected) | PASS (113/113) |
+| US4: "Respond" → Reaffirm with new limit 1 Mar 2027 + note → card **Healthy**, assumption "Holds", limit 1 Mar | PASS |
+| AC4.1: MSD-19 got the comment "Reaffirmed in Tripwire: …" and moved to **Done**; the card shows "Closed MSD-19" | PASS |
+| AC4.2: the note appears in the history with its time | PASS |
+| US5: the Jira panel on MSD-1 shows "1 decision depends on this issue", Healthy, link to the page, and the assumption with its value | PASS |
+| Old POC link entry (no pageId) is hidden from the panel | PASS |
+| After a response the "Now" text still said "limit 1 Feb" until the next check → now re-checks right after responding (deployed) | FIXED, not re-checked live |
+| AC5.1 restricted-page count | NOT TESTED (needs a second user) |
+| Supersede, Revise in the UI | Unit-tested only |
+
+## M8 + M10 — Register page and demo loader (2026-12-06)
+Unit: 126/126 pass (new `test/demo.test.ts`: loader steps, idempotency, resume, due-date fallback, admin gate, existing-project refusal, remove, macro ADF, register sort/list, old-format pages skipped).
+
+Live on one-atlas-huty (development, app v4):
+- **US6 register** (Confluence Apps → Tripwire): filter buttons with counts (All 4 · At risk 1 · Needs review 1 · Healthy 2 · Can't check 0 · Superseded 0), table Health/Decision/Owner/Space/Assumptions/Last checked, At risk sorted first. PASS.
+- Bug found and fixed: the old POC page's property made the register crash (TypeError); old-format decisions are now skipped (test added).
+- **US8 demo loader**: Load demo data into space EO created TRIPDEMO, 12 issues, 3 decision pages with the macro, Revisit item TRIPDEMO-13, in about 40 s (under 2 min). "Launch Atlas in Q2" is At risk (1 of 3 assumptions no longer holds, with evidence), "Defer SOC 2" is Needs review and "Use one vendor" is Healthy. PASS.
+- The new pages took about 10 s to appear in the register (Confluence search index lag).
+- Not tested live: Remove demo data. Known limitation: Jira keeps a trashed project's key, so reloading right after a remove may fail with "TRIPDEMO already exists" until the trash is emptied.
+- Not built: "Owned by me" replaces a full owner picker; the separate admin settings page (S7) is folded into the register's Demo data section.
+
+## M9 — Rovo agent (2026-12-06)
+Agent "Tripwire" (`rovo:agent`) with 4 GET actions: list-decisions, explain-decision, decisions-for-issue, suggest-tripwires. Searches run as the user (asUser), so only pages the user can view are returned (AC7.1). Empty results carry an explicit "no decisions match, don't guess" note (AC7.2). Suggestions are read-only.
+Unit: 132/132 pass (new `test/rovo.test.ts`: attention list with evidence/links/Revisit, empty result, hidden pages excluded and counted as restricted, explain by title/current page/ambiguous/missing, issue lookup incl. bad keys, page-mention suggestions).
+Deployed as development v4.3.0 and upgraded in Confluence and Jira.
+Live Rovo chat (Confluence, @Tripwire, development v4.3+):
+- "Which decisions are at risk and why?" → 1 at risk, "Launch Atlas in Q2", with the observed value, the limit, the TRIPDEMO-1 link and Revisit item TRIPDEMO-13. PASS (US7).
+- Found: owner shown as "Unknown user" (the app lacked the `read:jira-user` scope) and raw ISO times. Fixed: added the scope and readable times ("5 Dec 2026, 23:14 UTC"). Re-asked: owner "Sohaib Zahid". PASS.
+- "Which decisions need attention and why? Also, what depends on TRIPDEMO-2?" → At risk + Needs review with evidence; TRIPDEMO-2 → Launch Atlas, assumption holds. Two actions used in one answer. PASS.
+- "Explain 'Move HQ to Mars'" → bug: an unmatched title fell back to the current page and returned Launch Atlas. Fixed (the current page is used only when no title is given; test added). Re-asked: "I don't see any decision titled 'Move HQ to Mars' that you have permission to view." PASS (no invented data).
+- Not tested live: AC7.1 with a second user; suggest-tripwires; Jira-side Rovo chat.
+Unit: 133/133.
+
+## M11 — MCP server, skill.md, page-changed tripwire (2026-12-06)
+- **FR12:** the `rovo:mcp` server "Tripwire" exposes the 4 read-only actions; `app.rovo` metadata (tag, description, keywords) is in place for the 5 Jan 2027 requirement. `forge lint` is clean and the deploy succeeded (v5.2.0+). Public `skill.md` added at the repo root (tools, answer rules, example; fictional names). **Not verified live:** calling the MCP tools from Rovo Studio or an external MCP client (Studio needs a new agent on the site; external access needs the admin toggle).
+- **FR14 page changed:** new tripwire kind `page_changed` {pageId, since}. It trips when the watched page's latest version was created on or after `since`. It counts as soft (like a review date), so the decision becomes **Needs review**, not At risk, and no Revisit item is created. The form accepts a page link or an id. Respond can set a new "since" date.
+  - Live: on "Launch onboarding portal in Q1", added "The POC test page stays as agreed" watching page 2850826 from 6 Dec. The preview showed "last edited 5 Dec 2026 (version 3)", Holds. After editing the test page (adding one paragraph) and clicking Check now: No longer holds, "edited on 6 Dec 2026 (watching from 6 Dec 2026)", history shows "(was: … version 3 …)", and the decision is **Needs review**. PASS.
+  - Found and fixed: the rule was originally "edited strictly after the date", so same-day edits were missed. It is now "on or after".
+- Unit: 140/140 (new `test/pageChanged.test.ts`).
+
+## M12 — QA pass (2026-12-06)
+- Typecheck, lint and **153/153** tests pass. Coverage: statements 93.5%, lines 97%; domain 99%. Target was 90%.
+- Independent code review found 8 issues (3 high). All fixed with regression tests (`test/qa.test.ts`). See BUG_TRACKER B7–B15 and SECURITY_REVIEW.md.
+- **Performance** (`test/perf.test.ts`): 500 tripwires (50 decisions × 10) take 352 API calls per full run, about 53 s at 150 ms per call. Target was under 900 s. This exposed B10 (the run was cut at 20 s), now fixed.
+- `npm audit`: fixed what's non-breaking. The remaining `prosemirror-view` advisory is assessed as not exploitable (SECURITY_REVIEW.md).
+- Live regression after deploy (dev v5.4.0):
+  - the decision card loads;
+  - Check now on the at-risk demo decision adopted the existing Revisit item TRIPDEMO-13 with no duplicate (a JQL search finds only TRIPDEMO-13);
+  - the register shows At risk 1 · Needs review 2 · Healthy 1.
+  PASS.
+- Not verified yet: the next hourly log line (install=confluence, no error for page 2850826); the second-user restriction tests; the clean install on a second site (M13).

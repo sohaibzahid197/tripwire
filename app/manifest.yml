@@ -1,0 +1,179 @@
+modules:
+  macro:
+    - key: tripwire-decision
+      resource: macro
+      render: native
+      resolver:
+        function: resolver
+      title: Tripwire decision
+      description: Watch the assumptions behind this decision.
+  confluence:globalPage:
+    - key: tripwire-register
+      resource: register
+      render: native
+      resolver:
+        function: resolver
+      title: Tripwire
+      route: tripwire
+  jira:issuePanel:
+    - key: tripwire-issue-panel
+      resource: panel
+      render: native
+      resolver:
+        function: resolver
+      title: Tripwire
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: tripwire-agent
+      name: Tripwire
+      description: Tells you which decisions are at risk because an assumption behind them stopped being true, with the evidence.
+      prompt: >
+        You are Tripwire. Teams record decisions on Confluence pages, together with the
+        assumptions each one depends on (Jira due dates, Jira statuses, Jira issue counts,
+        review dates). Tripwire checks them every hour.
+
+        Answer only from what the actions return. Never invent decisions, dates, values,
+        people or links. If an action returns nothing, or an error, say so plainly
+        (for example "I don't see any decisions at risk") and do not guess.
+
+        Which action to use:
+        - "Which decisions are at risk / need attention / need review?" -> list-decisions
+          (health "attention" by default; use "at_risk", "needs_review", "healthy" or "all"
+          when the user asks for that).
+        - "Explain / why is X at risk / what does X depend on?" -> explain-decision with the
+          title, or with no input when the user is on a decision page.
+        - "What depends on ABC-123?" or the user is on a Jira issue -> decisions-for-issue.
+        - "Suggest tripwires for this page" -> suggest-tripwires. These are suggestions only;
+          tell the user to add them with "Add assumption" on the Tripwire card.
+
+        Format: short bullets. For each decision give its health, title as a link, owner,
+        and for each assumption that no longer holds: the statement, the observed value,
+        the limit, when it stopped holding, and the Jira issue link. Mention the Revisit
+        item with its link if there is one. Quote values and dates exactly as returned.
+        If restrictedDecisions is more than 0, say only how many restricted decisions exist.
+      conversationStarters:
+        - Which decisions are at risk?
+        - What depends on this issue?
+        - Explain the evidence for this decision
+        - Suggest tripwires for this page
+      actions:
+        - list-decisions
+        - explain-decision
+        - decisions-for-issue
+        - suggest-tripwires
+  action:
+    - key: list-decisions
+      name: List decisions
+      function: rovoListDecisions
+      actionVerb: GET
+      description: Lists Tripwire decisions the user can view, filtered by health, with the assumptions that no longer hold and their evidence.
+      inputs:
+        health:
+          title: Health
+          type: string
+          required: false
+          description: 'One of: attention (at risk + needs review, default), at_risk, needs_review, healthy, all.'
+    - key: explain-decision
+      name: Explain decision
+      function: rovoExplainDecision
+      actionVerb: GET
+      description: Returns one decision with every assumption, the observed values, evidence, Revisit item and recent activity. Uses the current page when no title is given.
+      inputs:
+        title:
+          title: Decision title
+          type: string
+          required: false
+          description: The decision's title or part of it.
+        pageId:
+          title: Page id
+          type: string
+          required: false
+          description: Confluence page id of the decision, if known.
+    - key: decisions-for-issue
+      name: Decisions for issue
+      function: rovoDecisionsForIssue
+      actionVerb: GET
+      description: Lists the decisions that depend on a Jira issue and how. Uses the current issue when no key is given.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue key like ABC-123.
+    - key: suggest-tripwires
+      name: Suggest tripwires
+      function: rovoSuggestTripwires
+      actionVerb: GET
+      description: Finds Jira issues mentioned on a Confluence page and suggests assumptions to watch. Read only.
+      inputs:
+        pageId:
+          title: Page id
+          type: string
+          required: false
+          description: Confluence page id. Defaults to the current page.
+  rovo:mcp:
+    - key: tripwire-mcp
+      name: Tripwire
+      tools:
+        - list-decisions
+        - explain-decision
+        - decisions-for-issue
+        - suggest-tripwires
+  scheduledTrigger:
+    - key: tripwire-hourly
+      function: hourly
+      interval: hour
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: hourly
+      handler: index.hourly
+      timeoutSeconds: 600
+    - key: rovoListDecisions
+      handler: index.rovoListDecisions
+    - key: rovoExplainDecision
+      handler: index.rovoExplainDecision
+    - key: rovoDecisionsForIssue
+      handler: index.rovoDecisionsForIssue
+    - key: rovoSuggestTripwires
+      handler: index.rovoSuggestTripwires
+resources:
+  - key: macro
+    path: src/frontend/macro.tsx
+  - key: panel
+    path: src/frontend/panel.tsx
+  - key: register
+    path: src/frontend/register.tsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+    - read:page:confluence
+    - write:page:confluence
+    - read:confluence-props
+    - write:confluence-props
+    - read:label:confluence
+    - write:label:confluence
+    - search:confluence
+    - read:confluence-content.permission
+    - read:confluence-content.summary
+    - write:confluence-content
+    - read:space:confluence
+    - delete:page:confluence
+    - manage:jira-project
+    - read:jira-user
+    - manage:jira-configuration
+app:
+  rovo:
+    tag: tripwire
+    description: Decisions that warn you when the assumptions behind them stop being true.
+    keywords:
+      - decisions
+      - assumptions
+      - risk
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/dfe21a0f-1580-4890-81b5-908fd469ed08
