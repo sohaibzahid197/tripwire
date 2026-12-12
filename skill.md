@@ -23,7 +23,7 @@ All tools are read-only. They run as the person asking, so they only return deci
 
 | Tool | Use it for | Inputs |
 |---|---|---|
-| `list-decisions` | "Which decisions are at risk / need attention?" | `health`: `attention` (default: at risk + needs review), `at_risk`, `needs_review`, `healthy`, `all` |
+| `list-decisions` | "Which decisions are at risk / need attention?" | `health`: `attention` (default: at risk + needs review), `at_risk`, `needs_review`, `healthy`, `superseded`, `all` |
 | `explain-decision` | "Why is X at risk?", "What does X depend on?" | `title` (part of the title is fine) or `pageId`; with neither, the page the user is on |
 | `decisions-for-issue` | "What depends on ABC-123?" | `issueKey`; with none, the issue the user is on |
 | `suggest-tripwires` | "Which assumptions should this page watch?" | `pageId`; with none, the page the user is on |

@@ -5,7 +5,8 @@ Method: an independent code review (a separate agent reading the code fresh), a 
 ## Trust model
 - Decisions are stored in the Confluence page property `tripwire_decision`. **Page editors can write that property directly through the REST API**, so the app treats it as untrusted input.
 - People who can view a page may read and check its decision. Only people who can edit the page may change it (`requireView` / `requireEdit`; the page id comes from the Forge context, never the payload).
-- Anything shown to a person (register, Rovo, Jira panel) is searched or checked **as that person**. Decisions on pages they can't view appear only as a count ("restricted").
+- Lists shown to a person (register, Rovo, Jira panel) are searched or checked **as that person**. Decisions on pages they can't view appear only as a count ("restricted").
+- **Known limit (review round 1, 13 Dec 2026):** the hourly check and **Check now** run as the app. The values they observe (due date, status, JQL count, page title and version) are stored on the decision and shown to every viewer of the page, and the Revisit item repeats them in Jira. The first value of every assumption is read as the editor who adds it, and only editors can add assumptions or run **Check now** (fixed in this round: it used to need only view access). An editor who later loses access to an issue keeps seeing its observed value on the card. Re-checking as each viewer is not possible from a scheduled trigger.
 - The hourly engine reads Jira as the app. A tripwire's target was checked against the editor's own permissions when it was added (below).
 
 ## Findings and status

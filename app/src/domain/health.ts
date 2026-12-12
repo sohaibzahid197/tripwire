@@ -61,7 +61,11 @@ export function applyEvaluations(
     }
 
     if (r.state === 'tripped') {
+      // Same value a person already reaffirmed, or a watched page with no new version: still ok.
+      const seen = t.state === 'ok' && t.baseline && t.baseline.value === r.value && (t.acked || t.kind === 'page_changed');
+      if (seen) return next;
       if (t.state !== 'tripped') {
+        delete next.acked;
         next.state = 'tripped';
         next.trippedAt = now;
         next.message = r.message;
@@ -127,11 +131,12 @@ export function respond(decision: Decision, r: Response): Decision {
 
   const tripwires = decision.tripwires.map((t): Tripwire => {
     if (t.state !== 'tripped') return t;
-    const reset: Tripwire = { ...t, state: 'ok', baseline: t.last };
+    // The person has seen this value: don't trip again on the same value (only on a new change).
+    const reset: Tripwire = { ...t, state: 'ok', baseline: t.last, acked: true };
     delete reset.trippedAt;
     delete reset.message;
     const newLimit = r.newLimits?.[t.id];
-    if (newLimit !== undefined) return withNewLimit(reset, newLimit);
+    if (newLimit !== undefined && newLimit !== '') return withNewLimit(reset, newLimit);
     return reset;
   });
   const type = r.action === 'reaffirm' ? 'reaffirmed' : 'revised';

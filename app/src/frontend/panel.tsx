@@ -40,7 +40,7 @@ function App() {
   if (!data)
     return (
       <Inline space="space.100" alignBlock="center">
-        <Spinner size="small" label="Loading" />
+        <Spinner size="small" label="Loading decisions" />
         <Text>Loading decisions…</Text>
       </Inline>
     );

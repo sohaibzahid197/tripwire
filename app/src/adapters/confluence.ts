@@ -98,12 +98,13 @@ export type PageSummary = { id: string; title: string; spaceKey?: string };
  */
 export async function searchDecisionPages(
   client: ProductClient,
-  opts: { health?: Health; includeSuperseded?: boolean; start?: number; limit?: number } = {},
+  opts: { health?: Health; includeSuperseded?: boolean; start?: number; limit?: number; order?: 'created' } = {},
 ): Promise<{ pages: PageSummary[]; next: number | null }> {
   const parts = [`type = page`, `label = "${LABEL_DECISION}"`];
   if (opts.health) parts.push(`label = "${HEALTH_LABELS[opts.health]}"`);
   else if (!opts.includeSuperseded) parts.push(`label != "${HEALTH_LABELS.superseded}"`);
-  const cql = `${parts.join(' AND ')} ORDER BY lastmodified DESC`;
+  // The hourly run pages by offset, so it needs an order that checking a page can't change.
+  const cql = `${parts.join(' AND ')} ORDER BY ${opts.order === 'created' ? 'created ASC' : 'lastmodified DESC'}`;
   const start = opts.start ?? 0;
   const limit = Math.min(opts.limit ?? 25, 100);
   const res = await withRetry(() =>

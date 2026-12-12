@@ -101,6 +101,11 @@ export class DecisionService {
     const result = await this.preview(spec, observer ?? this.deps.app);
     const now = this.deps.now().toISOString();
     const observed = { value: result.value, at: now, label: result.label };
+    // Watching a page from today: an edit made earlier today is not a change to report.
+    if (spec.kind === 'page_changed' && spec.params.since === today(this.deps.now()) && result.state === 'tripped') {
+      result.state = 'ok';
+      delete result.message;
+    }
     const tripwire: Tripwire = {
       ...spec,
       id: this.deps.newId(),
@@ -141,11 +146,18 @@ export class DecisionService {
   async respond(pageId: string, r: ResponseInput): Promise<Decision> {
     if (!r.note?.trim()) throw new AppError('validation', 'Add a short note explaining your response');
     const saved = await this.mutate(pageId, (d) => {
+      let next: Decision;
       try {
-        return respond(d, { ...r, now: this.deps.now().toISOString() } as Response);
+        next = respond(d, { ...r, now: this.deps.now().toISOString() } as Response);
       } catch (e) {
         throw new AppError('validation', (e as Error).message);
       }
+      // New limits must be valid, or the assumption would be dropped on the next read.
+      for (const t of next.tripwires) {
+        const v = validateTripwire(t.statement, t, 0);
+        if (!v.ok) throw new AppError('validation', Object.values(v.errors)[0] ?? 'Check the new limit');
+      }
+      return next;
     });
     return this.closeRevisit(saved, r.action, r.note.trim());
   }

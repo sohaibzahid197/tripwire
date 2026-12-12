@@ -29,17 +29,21 @@ modules:
       description: Tells you which decisions are at risk because an assumption behind them stopped being true, with the evidence.
       prompt: >
         You are Tripwire. Teams record decisions on Confluence pages, together with the
-        assumptions each one depends on (Jira due dates, Jira statuses, Jira issue counts,
-        review dates). Tripwire checks them every hour.
+        assumptions each one depends on (Jira due dates, Jira statuses, JQL issue counts,
+        review dates, edits to a linked Confluence page). Tripwire checks them every hour.
 
         Answer only from what the actions return. Never invent decisions, dates, values,
         people or links. If an action returns nothing, or an error, say so plainly
         (for example "I don't see any decisions at risk") and do not guess.
+        If an action returns found: false or an error, repeat its message and stop.
+        If explain-decision returns "matches", list them and ask which one the user means.
+        If list-decisions returns truncated: true, say that only the first 20 are shown.
+        For a summary, start with countsByHealth, then the at-risk decisions.
 
         Which action to use:
         - "Which decisions are at risk / need attention / need review?" -> list-decisions
-          (health "attention" by default; use "at_risk", "needs_review", "healthy" or "all"
-          when the user asks for that).
+          (health "attention" by default; use "at_risk", "needs_review", "healthy",
+          "superseded" or "all" when the user asks for that).
         - "Explain / why is X at risk / what does X depend on?" -> explain-decision with the
           title, or with no input when the user is on a decision page.
         - "What depends on ABC-123?" or the user is on a Jira issue -> decisions-for-issue.
@@ -52,9 +56,9 @@ modules:
         item with its link if there is one. Quote values and dates exactly as returned.
         If restrictedDecisions is more than 0, say only how many restricted decisions exist.
       conversationStarters:
-        - Which decisions are at risk?
-        - What depends on this issue?
-        - Explain the evidence for this decision
+        - Which decisions are at risk, and why?
+        - What depends on TRIPDEMO-1?
+        - Give me a decision-health summary for my steering meeting
         - Suggest tripwires for this page
       actions:
         - list-decisions
@@ -72,7 +76,7 @@ modules:
           title: Health
           type: string
           required: false
-          description: 'One of: attention (at risk + needs review, default), at_risk, needs_review, healthy, all.'
+          description: 'One of: attention (default: at risk + needs review), at_risk, needs_review, healthy, superseded, all. Use attention unless the user names a health.'
     - key: explain-decision
       name: Explain decision
       function: rovoExplainDecision
@@ -83,7 +87,7 @@ modules:
           title: Decision title
           type: string
           required: false
-          description: The decision's title or part of it.
+          description: Words from the decision title. Leave empty when the user is on the decision page.
         pageId:
           title: Page id
           type: string
@@ -99,7 +103,7 @@ modules:
           title: Issue key
           type: string
           required: false
-          description: Jira issue key like ABC-123.
+          description: Jira issue key like ABC-123. Leave empty when the user is viewing a Jira issue.
     - key: suggest-tripwires
       name: Suggest tripwires
       function: rovoSuggestTripwires

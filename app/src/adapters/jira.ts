@@ -153,9 +153,10 @@ export async function canCreateIn(client: ProductClient, projectKey: string): Pr
   return body.permissions?.CREATE_ISSUES?.havePermission === true;
 }
 
+/** true = open, false = done, null = deleted (404). Throws on other errors (e.g. 403). */
 export async function isIssueOpen(client: ProductClient, key: string): Promise<boolean | null> {
   const res = await withRetry(() => client.requestJira(route`/rest/api/3/issue/${key}?fields=statusCategory`, { headers: JSON_HEADERS }));
-  if (res.status === 404 || res.status === 403) return null;
+  if (res.status === 404) return null;
   if (!res.ok) throw await toAppError(res, key);
   const body = (await res.json()) as { fields?: { statusCategory?: { key?: string } } };
   return body.fields?.statusCategory?.key !== 'done';
@@ -191,6 +192,7 @@ export async function createIssue(client: ProductClient, n: NewIssue): Promise<s
           },
         }),
       }),
+      { write: true },
     );
   let res = await send(n.assigneeId);
   if (res.status === 400 && n.assigneeId) res = await send();

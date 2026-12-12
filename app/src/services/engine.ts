@@ -82,8 +82,9 @@ export class EngineService {
     const app = this.deps.app;
     if (d.revisitIssueKey?.startsWith(PENDING) && !claimIsStale(d.revisitIssueKey, this.deps.now())) return d; // another run is creating it
     if (d.revisitIssueKey && !d.revisitIssueKey.startsWith(PENDING) && (await this.decisions.isOwnRevisit(d))) {
-      const open = await isIssueOpen(app, d.revisitIssueKey);
-      if (open === true) return d; // still open: never duplicate
+      // Still open, or unreadable right now (403/5xx): never duplicate. Only replace a done or deleted item.
+      const open = await isIssueOpen(app, d.revisitIssueKey).catch(() => true);
+      if (open === true) return d;
     }
     const claim = `${PENDING}${this.deps.newId()}:${this.deps.now().getTime()}`;
     const seen = d.revisitIssueKey;
@@ -116,8 +117,13 @@ export class EngineService {
         description: revisitDescription(claimed, tripped, url),
         assigneeId: claimed.ownerId,
       });
-      await this.deps.revisits?.set(d.pageId, key);
-      for (const k of new Set(trippedKeys)) await linkIssues(app, key, k);
+      // The item exists now: always record it, even if the follow-up steps fail.
+      try {
+        await this.deps.revisits?.set(d.pageId, key);
+        for (const k of new Set(trippedKeys)) await linkIssues(app, key, k);
+      } catch (e) {
+        console.warn('tripwire: revisit follow-up failed', e instanceof AppError ? e.code : (e as Error)?.name);
+      }
       return release(`Created ${key} for the owner to revisit this decision`, key);
     } catch (e) {
       const msg = e instanceof AppError ? e.userMessage : "Couldn't create the Revisit item";
@@ -125,17 +131,32 @@ export class EngineService {
     }
   }
 
-  /** Check every decision page, oldest-first, until the time budget runs out. */
+  /** Check every decision page, oldest created first, until the time budget runs out. */
   async runAll(opts: { start?: number; budgetMs?: number } = {}): Promise<RunSummary> {
     const started = Date.now();
     const budget = opts.budgetMs ?? 20_000;
     const sum: RunSummary = { checked: 0, tripped: 0, revisits: 0, errors: 0, next: null };
     let start = opts.start ?? 0;
+    const failed: string[] = [];
+    const report = () => {
+      if (failed.length) console.warn(`tripwire: ${failed.length} checks failed this run`, failed.slice(0, 5).join(' '));
+    };
     for (;;) {
-      const { pages, next } = await searchDecisionPages(this.deps.app, { start, limit: 25 });
+      let found: Awaited<ReturnType<typeof searchDecisionPages>>;
+      try {
+        found = await searchDecisionPages(this.deps.app, { start, limit: 25, order: 'created' });
+      } catch (e) {
+        sum.errors++;
+        sum.next = start; // resume here next hour
+        console.warn('tripwire: decision search failed', e instanceof AppError ? e.code : (e as Error)?.name);
+        report();
+        return sum;
+      }
+      const { pages, next } = found;
       for (const p of pages) {
         if (Date.now() - started > budget) {
           sum.next = start;
+          report();
           return sum;
         }
         try {
@@ -149,11 +170,14 @@ export class EngineService {
             continue; // not a Tripwire decision (e.g. an old prototype page)
           }
           sum.errors++;
-          console.warn(`tripwire: check failed for page ${p.id}`, e instanceof AppError ? e.code : (e as Error)?.name);
+          failed.push(`${p.id}:${e instanceof AppError ? e.code : (e as Error)?.name}`);
         }
         start++;
       }
-      if (next === null) return sum;
+      if (next === null) {
+        report();
+        return sum;
+      }
       start = next;
     }
   }

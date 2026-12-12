@@ -30,6 +30,7 @@ export type Tripwire = TripwireSpec & {
   last?: Observed;
   trippedAt?: string;
   message?: string; // why unknown, or what tripped it
+  acked?: boolean; // a person reaffirmed the baseline value; don't trip on it again
 };
 
 export type HistoryType =

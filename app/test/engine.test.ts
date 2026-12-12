@@ -174,4 +174,37 @@ describe('Respond closes the Revisit item (US4)', () => {
     const { svc } = await atRisk();
     await expect(svc.respond('100', { action: 'reaffirm', by: OWNER, note: '  ' })).rejects.toMatchObject({ code: 'validation' });
   });
+
+  test('review round 1: reaffirm without a new limit does not trip again on the same value', async () => {
+    const { fake, engine, svc, tick } = await setup();
+    fake.issues.get('MSD-12')!.duedate = '2027-02-14';
+    await engine.checkDecision('100');
+    const id = (await svc.load('100'))!.tripwires[0]!.id;
+    await svc.respond('100', { action: 'reaffirm', by: OWNER, note: 'Two weeks late is fine' });
+    tick('2026-12-05T13:00:00Z');
+    expect(await engine.checkDecision('100')).toMatchObject({ health: 'healthy', newlyTripped: 0 });
+    // A new slip trips it again.
+    fake.issues.get('MSD-12')!.duedate = '2027-03-01';
+    tick('2026-12-05T14:00:00Z');
+    expect(await engine.checkDecision('100')).toMatchObject({ health: 'at_risk', newlyTripped: 1 });
+    expect((await svc.load('100'))!.tripwires.find((t) => t.id === id)!.state).toBe('tripped');
+  });
+
+  test('review round 1: an invalid new limit is rejected instead of dropping the assumption', async () => {
+    const { fake, engine, svc } = await setup();
+    fake.issues.get('MSD-12')!.duedate = '2027-02-14';
+    await engine.checkDecision('100');
+    const id = (await svc.load('100'))!.tripwires[0]!.id;
+    await expect(svc.respond('100', { action: 'reaffirm', by: OWNER, note: 'x', newLimits: { [id]: 'tomorrow' } })).rejects.toMatchObject({ code: 'validation' });
+    expect((await svc.load('100'))!.tripwires).toHaveLength(1);
+  });
+
+  test('review round 1: a 5xx on creating the Revisit item is not retried (no duplicates)', async () => {
+    const { fake, engine, svc } = await setup();
+    fake.issues.get('MSD-12')!.duedate = '2027-02-14';
+    fake.failNext = { match: /\/rest\/api\/3\/issue$/, status: 502 };
+    await engine.checkDecision('100');
+    expect(fake.created).toHaveLength(0);
+    expect((await svc.load('100'))!.revisitIssueKey).toBeUndefined();
+  });
 });

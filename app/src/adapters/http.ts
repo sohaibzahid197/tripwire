@@ -39,10 +39,12 @@ const realSleep: Sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 export async function withRetry(
   call: () => Promise<ResponseLike>,
-  { attempts = 3, sleep = realSleep }: { attempts?: number; sleep?: Sleep } = {},
+  { attempts = 3, sleep = realSleep, write = false }: { attempts?: number; sleep?: Sleep; write?: boolean } = {},
 ): Promise<ResponseLike> {
   let res = await call();
-  for (let i = 1; i < attempts && (res.status === 429 || res.status >= 500); i++) {
+  // A write that got a 5xx may already have happened: only retry it on 429 (not done).
+  const retryable = (s: number) => s === 429 || (!write && s >= 500);
+  for (let i = 1; i < attempts && retryable(res.status); i++) {
     const header = Number(res.headers?.get('Retry-After'));
     const wait = Number.isFinite(header) && header > 0 ? Math.min(header * 1000, 10_000) : 500 * 2 ** (i - 1);
     await sleep(wait);

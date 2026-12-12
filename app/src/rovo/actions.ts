@@ -74,7 +74,8 @@ export async function listDecisions(c: Clients, input: { health?: string }) {
   const want = String(input.health ?? 'attention').toLowerCase().replace(/[\s-]+/g, '_');
   const { rows } = await listRegister(c.user, c.app);
   const match = (h: Health) => (want === 'all' ? h !== 'superseded' : want === 'attention' ? h === 'at_risk' || h === 'needs_review' : h === want);
-  const picked = rows.filter((r) => match(r.health)).slice(0, 20);
+  const matching = rows.filter((r) => match(r.health));
+  const picked = matching.slice(0, 20);
   const base = await jiraBase(c.app);
   const decisions = [];
   for (const r of picked) {
@@ -87,6 +88,7 @@ export async function listDecisions(c: Clients, input: { health?: string }) {
     totalVisibleDecisions: rows.length,
     countsByHealth: counts,
     decisions,
+    truncated: matching.length > picked.length,
     note: decisions.length === 0 ? 'No decisions match. Say so plainly; do not guess.' : 'Only decisions the asking user can view are included.',
   };
 }

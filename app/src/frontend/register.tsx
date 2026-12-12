@@ -33,7 +33,7 @@ type Filter = 'all' | Health | 'cant_check';
 type Opt = { label: string; value: string };
 
 const STEPS: Array<{ step: string; text: string }> = [
-  { step: 'project', text: 'Creating Jira project TRIPDEMO…' },
+  { step: 'project', text: 'Creating the demo Jira project…' },
   { step: 'issues', text: 'Creating 12 demo issues…' },
   { step: 'pages', text: 'Creating 3 decision pages with assumptions…' },
   { step: 'check', text: 'Checking the decisions…' },
@@ -43,7 +43,7 @@ const pad = xcss({ padding: 'space.300' });
 
 function matches(r: Row, f: Filter) {
   if (f === 'all') return r.health !== 'superseded';
-  if (f === 'cant_check') return r.unknown > 0;
+  if (f === 'cant_check') return r.unknown > 0 && r.health !== 'superseded';
   return r.health === f;
 }
 
@@ -143,7 +143,7 @@ function DemoBox({ status, reload, settle }: { status: DemoStatus; reload: () =>
             <ModalBody>
               <Text>
                 {confirm === 'load'
-                  ? 'Tripwire will create Jira project TRIPDEMO with 12 issues and 3 Confluence pages. Nothing existing is changed.'
+                  ? 'Tripwire will create a demo Jira project (key TRIPDEMO, or TRIPDEMO2… if that key is taken) with 12 issues and 3 Confluence pages. Nothing existing is changed.'
                   : `The 3 demo pages and Jira project ${s?.projectKey ?? 'TRIPDEMO'} will be moved to the trash. Admins can restore them from there.`}
               </Text>
             </ModalBody>
@@ -216,7 +216,7 @@ function App() {
     return (
       <Box xcss={pad}>
         <Inline space="space.100" alignBlock="center">
-          <Spinner size="small" label="Loading" />
+          <Spinner size="small" label="Loading decisions" />
           <Text>Loading decisions…</Text>
         </Inline>
       </Box>
@@ -240,7 +240,7 @@ function App() {
         <Text>Every decision being watched, with the assumptions that no longer hold first. Tripwire checks them every hour.</Text>
         {rows.length === 0 ? (
           <SectionMessage title="No decisions are being watched yet">
-            <Text>Add the Tripwire decision macro to any Confluence page where a decision is recorded, then add the assumptions it depends on.</Text>
+            <Text>Add the Tripwire decision macro to any Confluence page where a decision is recorded, then add the assumptions it depends on. Site admins can also use Load demo data below.</Text>
             <Button appearance="subtle" onClick={load}>
               Refresh
             </Button>
@@ -250,7 +250,7 @@ function App() {
             <ButtonGroup>
               {tabs.map(([f, label]) => (
                 <Button key={f} appearance={filter === f ? 'primary' : 'subtle'} onClick={() => setFilter(f)}>
-                  {`${label} ${count(f)}`}
+                  {`${label} (${count(f)})`}
                 </Button>
               ))}
             </ButtonGroup>

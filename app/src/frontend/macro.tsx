@@ -249,7 +249,7 @@ function AddTripwireModal(props: { onClose: () => void; onSaved: (d: Decision) =
                 <Text>Right now: {preview.label}{preview.message ? ` — ${preview.message}` : ''}</Text>
               </Inline>
             ) : (
-              <Text>Check it before saving.</Text>
+              <Text>Click Check it now to see the current value. You can save after that.</Text>
             )}
           </Inline>
           {error ? <ErrorMessage>{error}</ErrorMessage> : null}
@@ -301,9 +301,9 @@ function TripwireRow(props: { t: Tripwire; canEdit: boolean; onRemove: () => voi
 
 // ---------- Respond ----------
 const ACTIONS = [
-  { name: 'action', value: 'reaffirm', label: 'Reaffirm: the decision still stands' },
-  { name: 'action', value: 'revise', label: 'Revise: keep it, with changes' },
-  { name: 'action', value: 'supersede', label: 'Supersede: replace it with a new decision' },
+  { name: 'action', value: 'reaffirm', label: 'Reaffirm: still right, keep watching' },
+  { name: 'action', value: 'revise', label: 'Revise: still right, with new limits' },
+  { name: 'action', value: 'supersede', label: 'Supersede: a new decision replaces it, stop watching' },
 ];
 
 function RespondModal(props: { decision: Decision; onClose: () => void; onSaved: (d: Decision) => void }) {
@@ -352,6 +352,16 @@ function RespondModal(props: { decision: Decision; onClose: () => void; onSaved:
                     <DatePicker id={`tw-nl-${t.id}`} placeholder="Keep the current limit" value={limits[t.id]} onChange={(v) => setLimits((x) => ({ ...x, [t.id]: v }))} />
                   </Box>
                 ))
+                .concat(
+                  broken
+                    .filter((t) => t.kind === 'jql_count')
+                    .map((t) => (
+                      <Box key={t.id}>
+                        <Label labelFor={`tw-nl-${t.id}`}>New threshold for "{t.statement}" (optional)</Label>
+                        <Textfield id={`tw-nl-${t.id}`} type="number" placeholder="Keep the current threshold" onChange={(e) => setLimits((x) => ({ ...x, [t.id]: e.target.value }))} />
+                      </Box>
+                    )),
+                )
             : (
                 <Box>
                   <Label labelFor="tw-sup">Replaced by</Label>
@@ -480,23 +490,23 @@ function App() {
           {rowError ? <ErrorMessage>{rowError}</ErrorMessage> : null}
 
           {d.revisitIssueKey && !d.revisitIssueKey.startsWith('pending:') ? (
-            <SectionMessage appearance="warning" title="Needs a decision from the owner">
+            <SectionMessage appearance="warning" title="This decision needs a response">
               <Text>
-                Revisit item <Link href={`/browse/${d.revisitIssueKey}`} openNewTab>{d.revisitIssueKey}</Link> was created in Jira.
+                Revisit item <Link href={`/browse/${d.revisitIssueKey}`} openNewTab>{d.revisitIssueKey}</Link> was created in Jira.{canEdit ? ' Choose Respond below.' : ''}
               </Text>
             </SectionMessage>
           ) : null}
           {d.health === 'superseded' ? <SectionMessage appearance="information" title="Superseded"><Text>Replaced by: {d.supersededBy}</Text></SectionMessage> : null}
-          {d.lastError ? <SectionMessage appearance="error"><Text>{d.lastError}</Text></SectionMessage> : null}
+          {d.lastError ? <SectionMessage appearance="error" title="Last check had a problem"><Text>{d.lastError}</Text></SectionMessage> : null}
 
           <ButtonGroup label="Decision actions">
             {canEdit && (d.health === 'at_risk' || d.health === 'needs_review') ? (
               <Button appearance="primary" onClick={() => setModal('respond')}>Respond</Button>
             ) : null}
             {canEdit && d.health !== 'superseded' ? (
-              <Button onClick={() => setModal('add')} isDisabled={d.tripwires.length >= 10}>Add assumption</Button>
+              <Button onClick={() => setModal('add')} isDisabled={d.tripwires.length >= 10}>{d.tripwires.length >= 10 ? 'Up to 10 assumptions' : 'Add assumption'}</Button>
             ) : null}
-            {d.tripwires.length > 0 && d.health !== 'superseded' ? (
+            {canEdit && d.tripwires.length > 0 && d.health !== 'superseded' ? (
               <Button appearance="subtle" onClick={checkNow} isDisabled={checking}>{checking ? 'Checking…' : 'Check now'}</Button>
             ) : null}
           </ButtonGroup>

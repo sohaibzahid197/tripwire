@@ -100,9 +100,9 @@ export function evaluate(spec: TripwireSpec, obs: Observation, today: string): E
       const { date } = spec.params;
       const label = `Review by ${formatDate(date)}`;
       if (today >= date) {
-        return { state: 'tripped', value: today, label, message: `Review date ${formatDate(date)} has passed` };
+        return { state: 'tripped', value: date, label, message: `Review date ${formatDate(date)} has passed` };
       }
-      return { state: 'ok', value: today, label };
+      return { state: 'ok', value: date, label };
     }
   }
 }

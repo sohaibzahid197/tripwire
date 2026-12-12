@@ -153,7 +153,8 @@ resolver.define(
   'decision.check',
   safe(async (_p: unknown, ctx) => {
     const pageId = pageIdOf(ctx);
-    await requireView(ctx, pageId);
+    // The check runs as the app and writes to the page and Jira: editors only.
+    await requireEdit(ctx, pageId);
     const engine = new EngineService(deps());
     await engine.checkDecision(pageId);
     return service().load(pageId);
