@@ -123,7 +123,7 @@ New low bug B18 (stale Revisit key in demo status line).
 ## Must items — live on production (13 Dec 2026, judge-test site)
 | Test | Result |
 |---|---|
-| Forge whoami before deploy: sohaibzahid9828 | PASS |
+| Forge whoami before deploy: the project account | PASS |
 | Scope audit vs Jira OpenAPI spec: `manage:jira-project` unused → removed; `manage:jira-configuration` required for POST/DELETE project | Done; production 3.0.0 (major), installs upgraded |
 | Empty register shows Refresh | PASS |
 | A9 load again after Remove (B16) | FAIL on 2.1.0 ("the demo Jira project was rejected") → fixed → PASS: demo created as TRIPDEMO2 |
