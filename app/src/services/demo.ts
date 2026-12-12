@@ -35,6 +35,23 @@ export type DemoDeps = Deps & {
 };
 
 export const DEMO_PROJECT = "TRIPDEMO";
+export const DEMO_KEYS = [DEMO_PROJECT, ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `${DEMO_PROJECT}${n}`)];
+const TEMPLATES = [
+  { projectTypeKey: "software", projectTemplateKey: "com.pyxis.greenhopper.jira:gh-simplified-kanban-classic" },
+  { projectTypeKey: "business", projectTemplateKey: "com.atlassian.jira-core-project-templates:jira-core-simplified-task-tracking" },
+];
+
+/** Reads a failed create-project answer once: is the key or name taken (trash included), and Jira's own words. */
+async function createError(res: { status: number; text: () => Promise<string> }): Promise<{ taken: boolean; detail: string }> {
+  let body: { errors?: Record<string, string>; errorMessages?: string[] } = {};
+  try {
+    body = JSON.parse(await res.text());
+  } catch {
+    /* not JSON */
+  }
+  const detail = [...(body.errorMessages ?? []), ...Object.values(body.errors ?? {})].join("; ");
+  return { taken: res.status === 400 && !!(body.errors?.projectKey || body.errors?.projectName), detail };
+}
 export const DEMO_LABEL = "tripwire-demo";
 export const DEMO_PROJECT_NAME = "Tripwire Demo (Northwind Labs)";
 export const STEPS = ["project", "issues", "pages", "check"] as const;
@@ -91,7 +108,7 @@ export function demoIssues(now: Date) {
 
 type DemoTripwire = {
   statement: string;
-  spec: (keys: Record<string, string>) => TripwireSpec;
+  spec: (keys: Record<string, string>, projectKey: string) => TripwireSpec;
 };
 
 export function demoDecisions(
@@ -134,10 +151,10 @@ export function demoDecisions(
         },
         {
           statement: "No more than 5 open launch blockers",
-          spec: () => ({
+          spec: (_k, projectKey) => ({
             kind: "jql_count",
             params: {
-              jql: `project = ${DEMO_PROJECT} AND labels = blocker AND statusCategory != Done`,
+              jql: `project = ${projectKey} AND labels = blocker AND statusCategory != Done`,
               operator: "gt",
               threshold: 5,
             },
@@ -295,60 +312,46 @@ export class DemoService {
 
   private async project(s: DemoState): Promise<DemoState> {
     if (s.projectCreated) return s;
-    const existing = await withRetry(() =>
-      this.d.user.requestJira(route`/rest/api/3/project/${DEMO_PROJECT}`, {
-        headers: JSON_HEADERS,
-      }),
-    );
-    if (existing.ok) {
-      // Our own project from a run that timed out after creating it: adopt it. Anything else is not ours.
-      if (
-        ((await existing.json()) as { name?: string }).name ===
-        DEMO_PROJECT_NAME
-      )
-        return { ...s, projectCreated: true };
-      throw new AppError(
-        "conflict",
-        `A Jira project ${DEMO_PROJECT} already exists. Remove or rename it first.`,
-        409,
+    // A removed demo project stays in the Jira trash for 60 days and keeps its key and name,
+    // so try TRIPDEMO, then TRIPDEMO2 … TRIPDEMO9 (each with its own name).
+    let failure: { status: number; detail: string } | null = null;
+    for (const [i, key] of DEMO_KEYS.entries()) {
+      const name = i === 0 ? DEMO_PROJECT_NAME : `${DEMO_PROJECT_NAME} ${i + 1}`;
+      const existing = await withRetry(() =>
+        this.d.user.requestJira(route`/rest/api/3/project/${key}`, { headers: JSON_HEADERS }),
       );
-    }
-    const templates = [
-      {
-        projectTypeKey: "software",
-        projectTemplateKey:
-          "com.pyxis.greenhopper.jira:gh-simplified-kanban-classic",
-      },
-      {
-        projectTypeKey: "business",
-        projectTemplateKey:
-          "com.atlassian.jira-core-project-templates:jira-core-simplified-task-tracking",
-      },
-    ];
-    let last: Awaited<ReturnType<ProductClient["requestJira"]>> | null = null;
-    for (const t of templates) {
-      last = await withRetry(() =>
-        this.d.user.requestJira(route`/rest/api/3/project`, {
-          method: "POST",
-          headers: JSON_HEADERS,
-          body: JSON.stringify({
-            key: DEMO_PROJECT,
-            name: DEMO_PROJECT_NAME,
-            leadAccountId: this.d.accountId,
-            assigneeType: "UNASSIGNED",
-            ...t,
+      if (existing.ok) {
+        // Our own project from a run that timed out after creating it: adopt it. Anything else is not ours.
+        if (((await existing.json()) as { name?: string }).name === name)
+          return { ...s, projectKey: key, projectCreated: true };
+        continue;
+      }
+      for (const t of TEMPLATES) {
+        const res = await withRetry(() =>
+          this.d.user.requestJira(route`/rest/api/3/project`, {
+            method: "POST",
+            headers: JSON_HEADERS,
+            body: JSON.stringify({ key, name, leadAccountId: this.d.accountId, assigneeType: "UNASSIGNED", ...t }),
           }),
-        }),
-      );
-      if (last.ok) return { ...s, projectCreated: true };
+        );
+        if (res.ok) return { ...s, projectKey: key, projectCreated: true };
+        const e = await createError(res);
+        failure = { status: res.status, detail: e.detail };
+        if (e.taken) break; // try the next key
+      }
+      if (failure && failure.status !== 400) break; // permissions or outage: more keys won't help
     }
-    throw await toAppError(last!, "the demo Jira project");
+    if (!failure)
+      throw new AppError("conflict", `Jira projects ${DEMO_KEYS[0]} to ${DEMO_KEYS[DEMO_KEYS.length - 1]} already exist. Remove one first.`, 409);
+    if (failure.status === 401 || failure.status === 403)
+      throw new AppError("no_access", "Only Jira administrators can create the demo project.", failure.status);
+    throw new AppError("bad_request", `Jira didn't create the demo project${failure.detail ? `: ${failure.detail}` : ""}`.slice(0, 300), failure.status);
   }
 
   private async issues(s: DemoState): Promise<DemoState> {
     if (!s.projectCreated)
       throw new AppError("validation", "Create the demo project first");
-    const typeId = await pickIssueType(this.d.app, DEMO_PROJECT);
+    const typeId = await pickIssueType(this.d.app, s.projectKey);
     if (!typeId)
       throw new AppError(
         "upstream",
@@ -358,7 +361,7 @@ export class DemoService {
     for (const i of demoIssues(this.d.now())) {
       if (issues[i.id]) continue;
       const fields: Record<string, unknown> = {
-        project: { key: DEMO_PROJECT },
+        project: { key: s.projectKey },
         issuetype: { id: typeId },
         summary: i.summary,
         ...(i.labels ? { labels: i.labels } : {}),
@@ -481,11 +484,24 @@ export class DemoService {
           await svc.addTripwire(
             pageId,
             t.statement,
-            t.spec(s.issues),
+            t.spec(s.issues, s.projectKey),
             this.d.accountId,
           );
     }
     return { ...s, spaceId, pages };
+  }
+
+  /** Saved state with the Revisit key read live from the decisions (it changes after later trips). */
+  async state(): Promise<DemoState | null> {
+    const s = await this.d.store.get();
+    if (!s?.checked) return s;
+    const svc = new DecisionService(this.d);
+    let revisitKey: string | undefined;
+    for (const pageId of Object.values(s.pages)) {
+      const key = (await svc.load(pageId).catch(() => null))?.revisitIssueKey;
+      if (key && !key.startsWith("pending:")) revisitKey = key;
+    }
+    return { ...s, revisitKey };
   }
 
   private async check(s: DemoState): Promise<DemoState> {

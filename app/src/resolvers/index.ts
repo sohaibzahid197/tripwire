@@ -222,7 +222,7 @@ resolver.define(
   safe(async (_p: unknown, ctx) => {
     const svc = demo(ctx);
     const isAdmin = await svc.isAdmin();
-    return { isAdmin, state: await demoStore.get(), spaces: isAdmin ? await svc.spaces() : [] };
+    return { isAdmin, state: await svc.state(), spaces: isAdmin ? await svc.spaces() : [] };
   }) as never,
 );
 

@@ -169,11 +169,14 @@ describe('Demo loader resilience', () => {
     const { fake, demo } = demoSetup();
     fake.projects.add('TRIPDEMO');
     fake.projectNames.set('TRIPDEMO', DEMO_PROJECT_NAME);
-    expect((await demo.run('project')).projectCreated).toBe(true);
+    const own = await demo.run('project');
+    expect(own).toMatchObject({ projectCreated: true, projectKey: 'TRIPDEMO' });
     const other = demoSetup();
     other.fake.projects.add('TRIPDEMO');
     other.fake.projectNames.set('TRIPDEMO', 'Payroll');
-    await expect(other.demo.run('project')).rejects.toThrow(/already exists/);
+    // Someone else's project is left alone; the demo uses the next free key.
+    expect((await other.demo.run('project')).projectKey).toBe('TRIPDEMO2');
+    expect(other.fake.projectNames.get('TRIPDEMO')).toBe('Payroll');
   });
 
   test('all steps still produce the full scenario', async () => {

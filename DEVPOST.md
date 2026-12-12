@@ -1,0 +1,63 @@
+# Devpost submission draft (Gate 5: you review, edit and submit)
+
+**Project name:** Tripwire
+**Tagline:** Decisions that warn you when the assumptions behind them stop being true.
+**Category:** Apps for Business Teams
+**Bonus prize:** Best Agents (rovo:agent with four reusable rovo actions)
+**Video:** <YouTube link, set to Public before submitting>
+**Installation link:** the distribution link in README.md (production, Confluence + Jira)
+**Code:** https://github.com/sohaibzahid197/tripwire (MIT)
+**Built with:** Atlassian Forge, UI Kit, Rovo agents, Forge MCP (rovo:mcp), TypeScript, Jest
+
+---
+
+## Inspiration
+Every team makes decisions on top of assumptions: "the payments epic ships two weeks before launch", "we'll have fewer than five open blockers". The decision goes on a Confluence page and the work moves on in Jira. When the assumption quietly breaks (a due date slips, a dependency is cancelled), nothing connects that change back to the decision. People find out in a steering meeting weeks later, after the money is spent. Decision logs record decisions. Nothing watches them.
+
+## What it does
+Tripwire turns the assumptions behind a decision into **tripwires on live Atlassian data**:
+
+- **Decision card (Confluence macro):** owner, decision date and the assumptions it depends on. Each assumption shows Holds / No longer holds / Can't check, the current value and the value when it was added.
+- **Five kinds of tripwire:** Jira due date limit, Jira status/resolution, JQL count threshold, review date, and a Confluence page being edited.
+- **Hourly checks** plus **Check now**. When a tripwire breaks, the decision turns **At risk** with the evidence ("Due 20 Feb 2027 · limit 4 Feb 2027 · broke 6 Dec, 19:32").
+- **One Revisit work item** in Jira for the owner, linked to the issues that broke. Never duplicated.
+- **Respond:** the owner reaffirms (optionally with new limits), revises or supersedes, always with a note. The note goes into the decision's history and closes the Revisit item.
+- **Jira issue panel:** every issue shows which decisions depend on it.
+- **Register:** every decision on the site, at-risk first, with filters.
+- **Rovo agent "Tripwire":** "Which decisions are at risk and why?", "What depends on TRIPDEMO-1?", and suggests assumptions for a page. It answers only from real data, with links, and says so when it finds nothing.
+- **MCP server:** the same four read-only actions via `rovo:mcp`, with an open `skill.md`.
+- **Load demo data:** one button builds a full scenario (Jira project, 12 issues, 3 decision pages) in about a minute, and one button removes it.
+
+## How we built it
+- **Forge only, no external services.** Data stays in Atlassian: each decision is a Confluence **page property**, so its permissions follow the page; each watched Jira issue gets an **issue property** pointing back, which powers the Jira panel.
+- **A pure TypeScript domain core** (evaluation rules, health state machine, validation) behind thin Jira/Confluence adapters. 154 Jest tests, about 93 % statement coverage.
+- **Permissions everywhere:** everything a person sees is fetched **as that person** (asUser). Only page editors can change a decision. Adding a Jira tripwire needs create-issue permission in that project. The agent and the panel only count, never describe, decisions on pages you can't view.
+- **A scheduled engine** with a saved cursor and time budget so large sites finish across runs. Revisit creation uses a claim in Forge storage so two runs never create two items.
+- **Rovo actions** return facts and links only. The agent prompt forbids guessing and handles "not found" explicitly.
+
+## Challenges we ran into
+- Making the hourly job resumable within Forge's time limits on large sites.
+- Never creating duplicate Revisit items when a manual check and the hourly run overlap.
+- Keeping the agent truthful: dates formatted for quoting, explicit `found: false`, restricted decisions reduced to a count.
+- A clean-install test on a brand-new site found that new sites start with an "onboarding" space type, which the demo loader didn't list. Fixed before submission.
+
+## Accomplishments that we're proud of
+- A complete loop across three products: Confluence decision → Jira change → alert, Revisit item and Rovo answer → owner response that closes the loop.
+- Judges get a working scenario in about a minute, on a free site, without a card.
+
+## What we learned
+Storing data in page and issue properties (instead of an external database) gives permission-correct sharing between Confluence, Jira and Rovo for free.
+
+## What's next for Tripwire
+Teamwork Graph signals as tripwires, Slack/Teams notifications through Atlassian automation, and a Marketplace listing.
+
+---
+
+## How it meets the technical requirements
+Built entirely on Forge: Confluence macro (UI Kit), Confluence global page, Jira issue panel, scheduled trigger, Forge storage, a `rovo:agent` with four `action` modules, and a `rovo:mcp` server. No egress to external services. Installation link: production environment, distributed for Confluence and Jira.
+
+## Best Agents write-up
+The Tripwire agent is useful because the data behind it doesn't exist anywhere else: which decisions rest on which Jira facts, and which of those have broken. Its four actions (`list-decisions`, `explain-decision`, `decisions-for-issue`, `suggest-tripwires`) are reusable by any Rovo agent and are also exposed as an MCP server. They run as the asking user, return only facts and links, and the agent is instructed never to invent decisions, values or people. Tested live with questions about at-risk decisions, issue dependencies (two actions in one answer) and a decision that doesn't exist, which it correctly says it can't find; plus unit tests for every action, including hidden pages.
+
+## Judge setup
+See README.md → "Install (judges)" and "Try it in 2 minutes". Rovo must be enabled on the site to try the agent; everything else works without it.

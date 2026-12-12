@@ -40,7 +40,11 @@ type Loaded = { decision: Decision | null; canEdit: boolean; me: string };
 const cardStyle = xcss({ borderColor: 'color.border', borderStyle: 'solid', borderWidth: 'border.width', borderRadius: 'border.radius', padding: 'space.200' });
 const rowStyle = xcss({ paddingBlock: 'space.100' });
 
-const today = () => new Date().toISOString().slice(0, 10);
+/** Today in the viewer's own time zone (toISOString would give the UTC date). */
+const today = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 // ---------- Decision details form ----------
 function DetailsModal(props: { initial?: Decision; me: string; onClose: () => void; onSaved: (d: Decision) => void }) {

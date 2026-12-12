@@ -79,10 +79,41 @@ describe('DemoService (US8)', () => {
     await expect(demo.remove()).rejects.toThrow(/administrators/);
   });
 
-  test('refuses to reuse an existing TRIPDEMO project', async () => {
-    const { fake, demo } = setup();
+  test('never reuses another TRIPDEMO project: falls back to TRIPDEMO2', async () => {
+    const { fake, demo, state } = setup();
     fake.projects.add('TRIPDEMO');
-    await expect(demo.run('project')).rejects.toThrow(/already exists/);
+    await demo.run('project');
+    expect(state()!.projectKey).toBe('TRIPDEMO2');
+  });
+
+  test('remove then load again: the trashed TRIPDEMO key is skipped (B16) and the whole demo works on TRIPDEMO2', async () => {
+    const { fake, demo, svc, state } = setup();
+    await loadAll(demo);
+    await demo.remove();
+    fake.counts.set(BLOCKERS.replace('TRIPDEMO', 'TRIPDEMO2'), 3);
+    await loadAll(demo);
+    const s = state()!;
+    expect(s.projectKey).toBe('TRIPDEMO2');
+    expect(Object.values(s.issues).every((k) => k.startsWith('TRIPDEMO2-'))).toBe(true);
+    expect((await svc.load(s.pages.atlas!))!.health).toBe('at_risk');
+  });
+
+  test('gives up with a clear message when every demo key is taken', async () => {
+    const { fake, demo } = setup();
+    for (const k of ['TRIPDEMO', ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `TRIPDEMO${n}`)]) fake.trashedProjects.add(k);
+    await expect(demo.run('project')).rejects.toThrow(/Jira didn't create the demo project: .*uses this project key/);
+  });
+
+  test('state() reports the current Revisit key, not the one saved at load time (B18)', async () => {
+    const { demo, svc, state } = setup();
+    await loadAll(demo);
+    const atlas = state()!.pages.atlas!;
+    const d = (await svc.load(atlas))!;
+    // Simulate a later trip that replaced the Revisit item.
+    const fake = (demo as unknown as { d: { app: { pages: Map<string, { props: Map<string, { value: { revisitIssueKey?: string } }> }> } } }).d.app;
+    fake.pages.get(atlas)!.props.get('tripwire_decision')!.value.revisitIssueKey = 'TRIPDEMO-99';
+    expect(d.revisitIssueKey).not.toBe('TRIPDEMO-99');
+    expect((await demo.state())!.revisitKey).toBe('TRIPDEMO-99');
   });
 
   test('spaces: lists any space type (a new site has only an onboarding space), personal last', async () => {

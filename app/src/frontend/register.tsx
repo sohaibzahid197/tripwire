@@ -47,7 +47,7 @@ function matches(r: Row, f: Filter) {
   return r.health === f;
 }
 
-function DemoBox({ status, reload }: { status: DemoStatus; reload: () => void }) {
+function DemoBox({ status, reload, settle }: { status: DemoStatus; reload: () => void; settle: () => Promise<void> }) {
   const [space, setSpace] = useState<Opt | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -65,9 +65,14 @@ function DemoBox({ status, reload }: { status: DemoStatus; reload: () => void })
       }
     } catch (e) {
       setError(`${(e as Error).message} You can run "Load demo data" again to continue.`);
+      setBusy(null);
+      reload();
+      return;
     }
+    // New pages take a few seconds to reach Confluence search; keep refreshing until they show.
+    setBusy('Adding the decisions to the register…');
+    await settle();
     setBusy(null);
-    reload();
   };
   const remove = async () => {
     setConfirm(null);
@@ -139,7 +144,7 @@ function DemoBox({ status, reload }: { status: DemoStatus; reload: () => void })
               <Text>
                 {confirm === 'load'
                   ? 'Tripwire will create Jira project TRIPDEMO with 12 issues and 3 Confluence pages. Nothing existing is changed.'
-                  : 'The 3 demo pages and Jira project TRIPDEMO will be moved to the trash. Admins can restore them from there.'}
+                  : `The 3 demo pages and Jira project ${s?.projectKey ?? 'TRIPDEMO'} will be moved to the trash. Admins can restore them from there.`}
               </Text>
             </ModalBody>
             <ModalFooter>
@@ -167,7 +172,7 @@ function App() {
   const [owner, setOwner] = useState<string | null>(null);
   const [space, setSpace] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<number> => {
     setError(null);
     try {
       const [r, d] = await Promise.all([call<{ rows: Row[]; truncated: boolean; me: string }>('register.list'), call<DemoStatus>('demo.status')]);
@@ -175,10 +180,20 @@ function App() {
       setTruncated(r.truncated);
       setMe(r.me);
       setDemo(d);
+      return r.rows.length;
     } catch (e) {
       setError((e as Error).message);
+      return -1;
     }
   }, []);
+  const settle = useCallback(async () => {
+    const target = (rows?.length ?? 0) + 3;
+    for (let i = 0; i < 8; i++) {
+      const n = await load();
+      if (n < 0 || n >= target) return;
+      await new Promise((ok) => setTimeout(ok, 3000));
+    }
+  }, [load, rows]);
   useEffect(() => {
     load();
   }, [load]);
@@ -226,6 +241,9 @@ function App() {
         {rows.length === 0 ? (
           <SectionMessage title="No decisions are being watched yet">
             <Text>Add the Tripwire decision macro to any Confluence page where a decision is recorded, then add the assumptions it depends on.</Text>
+            <Button appearance="subtle" onClick={load}>
+              Refresh
+            </Button>
           </SectionMessage>
         ) : (
           <Stack space="space.150">
@@ -276,7 +294,7 @@ function App() {
             {truncated ? <Text size="small">Showing the first 200 decisions.</Text> : null}
           </Stack>
         )}
-        {demo?.isAdmin ? <DemoBox status={demo} reload={load} /> : null}
+        {demo?.isAdmin ? <DemoBox status={demo} reload={load} settle={settle} /> : null}
       </Stack>
     </Box>
   );

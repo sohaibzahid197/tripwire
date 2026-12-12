@@ -52,14 +52,57 @@ You need a Confluence + Jira Cloud site where you are an admin. A free site work
      - "Launch Atlas in Q2" is **At risk** (the payments epic's due date moved past its limit) and has a **Revisit** item;
      - "Use one vendor for support tooling" is **Healthy**;
      - "Defer SOC 2 audit to Q3" is **Needs review**.
-3. Click **Refresh**: the register lists all three with At risk first. The new pages take a few seconds to show up in search.
+3. The register lists all three, At risk first. (New pages take a few seconds to reach search; the register waits for them.)
 4. Open **Launch Atlas in Q2**. The card shows which assumption no longer holds and why. Click **Respond**, choose **Reaffirm**, set a new limit, write a note and save. The decision turns Healthy, and the Revisit item gets your note and moves to Done.
 5. In Jira, open **TRIPDEMO-1** and choose **Tripwire** from the issue's app actions. The panel lists the decisions that depend on this issue.
 6. Change TRIPDEMO-2's due date to a later date than its limit, then click **Check now** on the decision page. It turns At risk within seconds.
 7. Open **Ask Rovo**, type `@Tripwire`, and ask *"Which decisions are at risk and why?"* or *"What depends on TRIPDEMO-1?"*
 8. To clean up, go to **Apps → Tripwire → Remove demo data**. This moves the pages and the project to the trash.
 
+## Make your own decision (2 more minutes)
+
+The demo is only a starting point. Any page can hold a decision:
+
+1. Create a Confluence page, type `/Tripwire` and click **Tripwire decision** in the menu. Publish the page.
+2. Click **Record decision**, enter a title (owner and date are filled in), then **Save decision**.
+3. Click **Add assumption**. Write the assumption in plain words, choose a check (Jira due date, Jira status, JQL count, review date, or page changed) and fill it in. The card shows the current value before you save.
+4. Click **Check now**. Every assumption shows Holds, No longer holds or Can't check.
+5. Change the Jira issue (move its due date past the limit, or move it to a status you listed) and click **Check now** again. The decision turns At risk and a Revisit item is created.
+
+## Rovo
+
+The agent needs Rovo turned on for the site (an org admin does this in Atlassian Administration; see Atlassian's Rovo docs). Without Rovo, everything else in Tripwire works. Two answers from live tests, shortened:
+
+> **Which decisions are at risk and why?**
+> 1 decision is at risk: **Launch Atlas in Q2** (owner Sohaib Zahid). "Payments epic ships at least two weeks before launch" no longer holds: due 14 Feb 2027, limit 31 Jan 2027 (TRIPDEMO-1). Revisit item: TRIPDEMO-13.
+>
+> **Explain "Move HQ to Mars"**
+> I don't see any decision titled "Move HQ to Mars" that you have permission to view.
+
+## Permissions Tripwire asks for
+
+| Permission | Why |
+|---|---|
+| Read and write Jira work, read Jira users | Read the issues an assumption watches; create the Revisit item; comment and close it; store links on issues; show owner names |
+| Manage Jira configuration | **Only** for *Load demo data* and *Remove demo data*, which create and delete the TRIPDEMO project (Jira requires this scope for that). Normal use never changes Jira settings |
+| Read and write Confluence pages, properties and labels; search | Store the decision on its page; find decisions for the register |
+| Read Confluence permissions and summaries | Show each person only decisions on pages they can view |
+| Delete Confluence pages | **Only** for *Remove demo data* (moves the demo pages to the trash) |
+| App storage | The hourly check's progress and demo-data state |
+
+No data leaves Atlassian: Tripwire has no external egress.
+
 ## How it works
+
+```mermaid
+flowchart LR
+  P[Confluence page<br/>decision card] -- page property --> D[(Decision +<br/>assumptions)]
+  D -- issue property --> J[Jira issues<br/>panel]
+  E[Hourly check /<br/>Check now] --> D
+  E -- reads --> J
+  E -- At risk --> R[Revisit item<br/>in Jira]
+  A[Rovo agent /<br/>MCP] -- as the user --> D
+```
 
 - Each decision is stored as a Confluence **page property**, so permissions follow the page. Pages are found through labels (`tripwire-decision`, `tripwire-at-risk`, …).
 - Each Jira issue a decision watches has an **issue property** that points back to the decision. This powers the Jira panel.

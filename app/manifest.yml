@@ -161,7 +161,6 @@ permissions:
     - write:confluence-content
     - read:space:confluence
     - delete:page:confluence
-    - manage:jira-project
     - read:jira-user
     - manage:jira-configuration
 app:

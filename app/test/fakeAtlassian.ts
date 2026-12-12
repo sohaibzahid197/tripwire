@@ -24,6 +24,8 @@ export class FakeAtlassian implements ProductClient {
   admin = true;
   projects = new Set<string>();
   projectNames = new Map<string, string>();
+  /** Keys of projects moved to the Jira trash: invisible, but the key can't be reused. */
+  trashedProjects = new Set<string>();
   rejectDueOnCreate = false;
   deletedPages: string[] = [];
   bodies = new Map<string, string>();
@@ -140,10 +142,12 @@ export class FakeAtlassian implements ProductClient {
     }
     if ((m = path.match(/^\/rest\/api\/3\/project\/(\w+)/))) {
       if (method === 'GET') return this.projects.has(m[1]!) ? res(200, { key: m[1], name: this.projectNames.get(m[1]!) ?? 'Other' }) : res(404, {});
-      if (method === 'DELETE') return this.projects.delete(m[1]!) ? res(204, {}) : res(404, {});
+      if (method === 'DELETE') return this.projects.delete(m[1]!) ? (this.trashedProjects.add(m[1]!), res(204, {})) : res(404, {});
     }
     if (path === '/rest/api/3/project' && method === 'POST') {
+      if (this.projects.has(body.key) || this.trashedProjects.has(body.key)) return res(400, { errorMessages: [], errors: { projectKey: `Project '${body.key}' uses this project key.` } });
       this.projects.add(body.key);
+      this.projectNames.set(body.key, body.name);
       return res(201, { key: body.key });
     }
     if ((m = path.match(/^\/rest\/api\/3\/issue\/([\w-]+)$/)) && method === 'PUT') {

@@ -30,3 +30,9 @@ Content-property CQL indexing unproven; external MCP needs admin toggle; disk 13
 - 2026-12-06 M11: rovo:mcp + app.rovo + skill.md; page_changed tripwire live-tested (FR14 pass). MCP call from Rovo Studio not verified. 140 tests.
 - 2026-12-06 M12 QA: 153 tests, 93.5% coverage, perf 500 tripwires ≈53 s, security review; 9 bugs fixed (0 open critical/high). Hourly log + 2nd-user checks pending.
 - 2026-12-06 M13: production v2.0.0, public GitHub repo, distribution 'Sharing with anyone' + install link generated. README link + 2nd-site install pending.
+
+- 6 Dec 2026: M13b clean judge install on a new site passed steps 1-6 and 8 (Rovo not enabled there). Found and fixed B17 (empty space list on new sites), production v2.1.0. B18 open (cosmetic). Next: M14 video, M15 submission (needs approval).
+- 6 Dec 2026: M14 started. DEMO_SCRIPT.md (8 scenes, ~3:30) and DEVPOST.md draft written. Pending: reset demo on the dev site + screenshots (Atlassian unreachable from this machine at the time), recording and YouTube upload by you.
+- 12 Dec 2026: FINAL_TEST_AND_WIN_PLAN.md written (7 test areas, 10 improvements, schedule to submit 19 Dec, freeze 17 Dec).
+- 12 Dec 2026: Must items: register waits for new demo decisions + Refresh in empty state; B18 fixed (live Revisit key); manage:jira-project scope removed (unused, per Jira OpenAPI spec); README: make-your-own, Rovo, permissions table, diagram. 155 tests pass. Deploy blocked: Forge login expired.
+- 13 Dec 2026: Must items deployed (prod 3.0.x). B16 fixed (TRIPDEMO2 fallback), B18, B19 fixed. Own-decision flow passes on production. D1 hourly proof pending. Rovo admin + screenshots next.

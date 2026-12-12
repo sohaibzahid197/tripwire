@@ -119,3 +119,18 @@ New free site (Confluence + Jira, trial, no card entered), installed from the RE
 | 8. Remove demo data | Pass: pages + project trashed, register back to empty (first live test) |
 
 New low bug B18 (stale Revisit key in demo status line).
+
+## Must items — live on production (13 Dec 2026, judge-test site)
+| Test | Result |
+|---|---|
+| Forge whoami before deploy: sohaibzahid9828 | PASS |
+| Scope audit vs Jira OpenAPI spec: `manage:jira-project` unused → removed; `manage:jira-configuration` required for POST/DELETE project | Done; production 3.0.0 (major), installs upgraded |
+| Empty register shows Refresh | PASS |
+| A9 load again after Remove (B16) | FAIL on 2.1.0 ("the demo Jira project was rejected") → fixed → PASS: demo created as TRIPDEMO2 |
+| Register fills in by itself after loading (no reload) | PASS: 3 decisions, At risk first |
+| Demo box shows the current Revisit key (B18) | PASS (TRIPDEMO2-13) |
+| B1 own decision: `/Tripwire` → click "Tripwire decision" → publish → Record decision | PASS (pressing Enter before the menu item finished loading inserted nothing; README says to click) |
+| B2 status tripwire with live preview ("Holds · Status: Backlog") | PASS |
+| B4 move TRIPDEMO2-5 to Done → Check now → At risk, evidence, Revisit TRIPDEMO2-14 | PASS |
+| D1 hourly run on production: TRIPDEMO2-2 due moved to 20 Mar 2027 at 21:22 UTC, no Check now | PENDING (check after the next hourly run) |
+Tests: 157/157.
