@@ -154,3 +154,15 @@ Tests: 161/161.
 - Rovo: decisions-for-issue runs in parallel, is capped at 20, and says how a decision depends on the issue; an invalid page id is refused; the prompt treats user text as data.
 - New tests for every resolver's permission checks (test/resolvers.test.ts).
 Tests: 176/176 (`npm run check`: typecheck, lint, Jest). Deployed production 3.6.0 and development 6.6.0; on the dev site an older decision passed Check now with "all 3 hold" (no false "Can't check").
+
+## Final end-to-end check on production 3.6.0 (13 Dec 2026, judge-test site)
+Done after the Forge API token was replaced.
+| Step | Result |
+|---|---|
+| Hourly run at 14:57 on 3.6.0 over decisions made before the target check | PASS: all 4 checked, none show "Can't check" |
+| Remove demo data (TRIPDEMO2 and 3 pages) | PASS: only the user's own decision is left |
+| Load demo data into Software Development | PASS in about 50 s: TRIPDEMO3, 12 issues, 3 decisions; Atlas At risk with TRIPDEMO3-13, one Needs review, one Healthy |
+| Atlas card | PASS: "1 of 3 no longer holds", evidence (due 21 Feb 2027, limit 7 Feb 2027), Revisit item |
+| Respond: reaffirm with a note | PASS: Healthy, note saved once, TRIPDEMO3-13 closed |
+| Check now after the reaffirm | PASS: still Healthy (the acknowledged slip does not trip again) |
+| Jira panel on TRIPDEMO3-1 (opened from the issue's app actions) | PASS: "1 decision depends on this issue", Healthy, no DEV badge |
