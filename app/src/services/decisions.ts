@@ -9,8 +9,27 @@ import { addComment, countJql, getIssueFacts, fetchIssues, transitionToDone, ups
 /** Revisit item keys the app itself created, per page (Forge storage, not the page property). */
 export type RevisitStore = { get(pageId: string): Promise<string | undefined>; set(pageId: string, key: string): Promise<void> };
 
+/** Data targets (issue, JQL, page) added through Tripwire, kept in app storage that page editors can't write. */
+export type TargetStore = { get(pageId: string): Promise<string[] | undefined>; set(pageId: string, targets: string[]): Promise<void> };
+
+/** What a tripwire reads, or null when it reads nothing (review date). */
+export function targetOf(spec: TripwireSpec): string | null {
+  switch (spec.kind) {
+    case 'issue_date':
+    case 'issue_status':
+      return `issue:${spec.params.issueKey}`;
+    case 'jql_count':
+      return `jql:${spec.params.jql}`;
+    case 'page_changed':
+      return `page:${spec.params.pageId}`;
+    default:
+      return null;
+  }
+}
+
 export type Deps = {
   revisits?: RevisitStore;
+  targets?: TargetStore;
   app: ProductClient; // asApp(): storage writes, evaluation
   now: () => Date;
   newId: () => string;
@@ -77,6 +96,7 @@ export class DecisionService {
       history: [{ at: now, by, type: 'created', detail: `Decision recorded: ${fields.title.trim()}` }],
     };
     const stored = await putDecision(this.deps.app, pageId, decision, null);
+    await this.deps.targets?.set(pageId, []);
     await this.afterSave(null, stored.decision);
     return stored.decision;
   }
@@ -117,6 +137,11 @@ export class DecisionService {
       ...(result.state === 'tripped' ? { trippedAt: now } : {}),
       ...(result.message ? { message: result.message } : {}),
     } as Tripwire;
+    const target = targetOf(spec);
+    if (target && this.deps.targets) {
+      const known = (await this.deps.targets.get(pageId)) ?? current.tripwires.map(targetOf).filter((x): x is string => !!x);
+      if (!known.includes(target)) await this.deps.targets.set(pageId, [...known, target].slice(-200));
+    }
     return this.mutate(pageId, (d) => {
       if (d.health === 'superseded') throw new AppError('validation', 'This decision has been superseded');
       const next: Decision = {

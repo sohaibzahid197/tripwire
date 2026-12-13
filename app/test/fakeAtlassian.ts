@@ -22,6 +22,8 @@ export class FakeAtlassian implements ProductClient {
   issueTypes: Array<{ id: string; name: string; subtask?: boolean }> = [{ id: '10001', name: 'Sub-task', subtask: true }, { id: '10002', name: 'Task' }];
   failNext: { match: RegExp; status: number } | null = null;
   admin = true;
+  createIssues = true;
+  notEditors = new Set<string>(); // accounts that can't edit any page
   projects = new Set<string>();
   projectNames = new Map<string, string>();
   /** Keys of projects moved to the Jira trash: invisible, but the key can't be reused. */
@@ -57,6 +59,9 @@ export class FakeAtlassian implements ProductClient {
     }
     const body = init.body ? JSON.parse(init.body) : undefined;
     let m: RegExpMatchArray | null;
+    if ((m = path.match(/^\/wiki\/rest\/api\/content\/(\w+)\/permission\/check$/)) && method === 'POST') {
+      return res(200, { hasPermission: this.pages.has(m[1]!) && !this.notEditors.has(body.subject.identifier) });
+    }
 
     // ---- Confluence ----
     if ((m = path.match(/^\/wiki\/api\/v2\/pages\/(\w+)\/properties\?key=(\w+)$/)) && method === 'GET') {
@@ -138,7 +143,7 @@ export class FakeAtlassian implements ProductClient {
     if (path === '/rest/api/3/serverInfo') return res(200, { baseUrl: 'https://x.atlassian.net' });
     if (path.startsWith('/rest/api/3/user?accountId=')) return res(200, { displayName: 'Dana Owner' });
     if (path.startsWith('/rest/api/3/mypermissions')) {
-      return res(200, { permissions: { ADMINISTER: { havePermission: this.admin } } });
+      return res(200, { permissions: { ADMINISTER: { havePermission: this.admin }, CREATE_ISSUES: { havePermission: this.createIssues } } });
     }
     if ((m = path.match(/^\/rest\/api\/3\/project\/(\w+)/))) {
       if (method === 'GET') return this.projects.has(m[1]!) ? res(200, { key: m[1], name: this.projectNames.get(m[1]!) ?? 'Other' }) : res(404, {});

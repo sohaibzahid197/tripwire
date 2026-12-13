@@ -56,6 +56,7 @@ function DetailsModal(props: { initial?: Decision; me: string; onClose: () => vo
 
   const save = async () => {
     if (!title.trim()) return setError('Give the decision a title');
+    if (!ownerId) return setError('Choose an owner');
     setBusy(true);
     setError(null);
     try {
@@ -78,7 +79,7 @@ function DetailsModal(props: { initial?: Decision; me: string; onClose: () => vo
             <Label labelFor="tw-title">Decision</Label>
             <Textfield id="tw-title" defaultValue={title} placeholder="e.g. Launch Atlas in Q2" onChange={(e) => setTitle(e.target.value)} />
           </Box>
-          <UserPicker label="Owner" name="owner" defaultValue={ownerId} onChange={(u) => u && 'id' in u && setOwnerId(String(u.id))} />
+          <UserPicker label="Owner" name="owner" defaultValue={ownerId} onChange={(u) => setOwnerId(u && 'id' in u ? String(u.id) : '')} />
           <Box>
             <Label labelFor="tw-date">Decided on</Label>
             <DatePicker id="tw-date" value={decidedOn} onChange={(v) => setDecidedOn(v)} />
@@ -115,7 +116,7 @@ function buildSpec(kind: TripwireKind, f: Record<string, string>): TripwireSpec 
         },
       };
     case 'jql_count':
-      return { kind, params: { jql: (f.jql ?? '').trim(), operator: (f.operator as Comparator) || 'gte', threshold: Number(f.threshold) } };
+      return { kind, params: { jql: (f.jql ?? '').trim(), operator: (f.operator as Comparator) || 'gte', threshold: (f.threshold ?? '').trim() === '' ? NaN : Number(f.threshold) } };
     case 'review_date':
       return { kind, params: { date: f.date ?? '' } };
     case 'page_changed':
@@ -279,7 +280,7 @@ function describe(t: Tripwire): string {
   }
 }
 
-function TripwireRow(props: { t: Tripwire; canEdit: boolean; onRemove: () => void }) {
+function TripwireRow(props: { t: Tripwire; canEdit: boolean; onRemove: () => Promise<boolean> }) {
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const { t } = props;
@@ -294,7 +295,7 @@ function TripwireRow(props: { t: Tripwire; canEdit: boolean; onRemove: () => voi
           {props.canEdit ? (
             sure ? (
               <ButtonGroup label="Confirm remove">
-                <Button appearance="warning" spacing="compact" isDisabled={busy} onClick={() => { setBusy(true); props.onRemove(); }}>Stop watching</Button>
+                <Button appearance="warning" spacing="compact" isDisabled={busy} onClick={async () => { setBusy(true); if (!(await props.onRemove())) { setBusy(false); setSure(false); } }}>Stop watching</Button>
                 <Button appearance="subtle" spacing="compact" onClick={() => setSure(false)}>Cancel</Button>
               </ButtonGroup>
             ) : (
@@ -441,8 +442,10 @@ function App() {
     setRowError(null);
     try {
       onSaved(await call<Decision>('tripwire.remove', { tripwireId: id }));
+      return true;
     } catch (e) {
       setRowError((e as Error).message);
+      return false;
     }
   };
 
@@ -496,8 +499,14 @@ function App() {
             {d.tripwires.length === 0
               ? 'Assumptions'
               : (() => {
+                  const n = d.tripwires.length;
                   const broken = d.tripwires.filter((t) => t.state === 'tripped').length;
-                  return broken === 0 ? `Assumptions (all ${d.tripwires.length} hold)` : `Assumptions (${broken} of ${d.tripwires.length} no longer ${broken === 1 ? 'holds' : 'hold'})`;
+                  const unknown = d.tripwires.filter((t) => t.state === 'unknown').length;
+                  if (broken === 0 && unknown === 0) return `Assumptions (all ${n} hold)`;
+                  const parts = [];
+                  if (broken) parts.push(`${broken} of ${n} no longer ${broken === 1 ? 'holds' : 'hold'}`);
+                  if (unknown) parts.push(`${unknown} can't be checked`);
+                  return `Assumptions (${parts.join(' · ')})`;
                 })()}
           </Heading>
           {d.tripwires.length === 0 ? <Text>{COPY.noTripwires}</Text> : null}

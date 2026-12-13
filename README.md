@@ -121,7 +121,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY_REVIEW.md](SECURITY_REVIEW.md)
 ```bash
 cd app
 npm install
-npm run check          # typecheck + lint + 160 Jest tests
+npm run check          # typecheck + lint + 176 Jest tests
 forge deploy -e development
 forge install -e development --site <your-site>.atlassian.net --product confluence
 forge install -e development --site <your-site>.atlassian.net --product jira

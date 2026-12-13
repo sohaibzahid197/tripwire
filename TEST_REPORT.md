@@ -138,3 +138,19 @@ Tests: 161/161.
 
 ## Review round 2 (13 Dec 2026)
 10 read-only reviewers. Fixed: a read failure after Reaffirm re-tripped the same value (now covered by a test); the Jira issue property no longer stores decision titles or health (ids only); Rovo list-decisions maps health words and rejects unknown ones; explain-decision matches title words in any order; Rovo actions read in parallel; Remove asks for confirmation; heading says "all N hold"; labels on radio groups. Tests: 161/161. Deployed production 3.4.0 and development 6.4.0; card and register verified live on the judge-test site.
+
+
+## Review round 3 (13 Dec 2026)
+10 read-only reviewers. Fixed:
+- After a read failure, a reaffirmed value that came back the same stayed on "Can't check" forever; it now returns to ok.
+- A value that recovered and later slipped back to the reaffirmed value was not tripped again; it is now.
+- A reaffirm with a new limit that still breaks now trips again instead of being hidden.
+- An earlier run that created a Revisit item but couldn't save it no longer leads to a second item.
+- A check that read values before a person's response no longer overwrites that response.
+- Assumptions written straight into the page property are not read as the app (see SECURITY_REVIEW.md).
+- Writes to Confluence and Jira (decision, labels, comment, link, transition) are no longer retried after a 5xx, so no duplicate comments or false conflicts.
+- Remove demo data keeps pages it couldn't delete, so it can try again; the demo box explains when there is no Confluence space; each load step retries once.
+- Card: "Stop watching" works again after a failed remove; the heading counts assumptions that can't be checked; clearing the owner is refused; an empty number is refused.
+- Rovo: decisions-for-issue runs in parallel, is capped at 20, and says how a decision depends on the issue; an invalid page id is refused; the prompt treats user text as data.
+- New tests for every resolver's permission checks (test/resolvers.test.ts).
+Tests: 176/176 (`npm run check`: typecheck, lint, Jest). Deployed production 3.6.0 and development 6.6.0; on the dev site an older decision passed Check now with "all 3 hold" (no false "Can't check").

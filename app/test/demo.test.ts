@@ -136,6 +136,16 @@ describe('DemoService (US8)', () => {
     expect(state()).toBeNull();
   });
 
+  test('review round 3: a page that fails to delete is kept so remove can be tried again', async () => {
+    const { fake, demo, state } = setup();
+    await loadAll(demo);
+    fake.failNext = { match: /\/wiki\/api\/v2\/pages\/\w+$/, status: 403 };
+    await expect(demo.remove()).rejects.toThrow(/Couldn't move 1 demo page/);
+    expect(Object.keys(state()!.pages)).toHaveLength(1);
+    await demo.remove();
+    expect(state()).toBeNull();
+  });
+
   test('pageAdf embeds the macro for this app and environment', () => {
     const adf = pageAdf('Body', { appId: 'a', envId: 'e', envType: 'DEVELOPMENT' }, 'L1');
     const ext = adf.content[2] as { attrs: { extensionKey: string; text: string; parameters: { extensionId: string; forgeEnvironment: string } } };

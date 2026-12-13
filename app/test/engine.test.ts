@@ -232,4 +232,81 @@ describe('Respond closes the Revisit item (US4)', () => {
     const d = (await svc.load('100'))!;
     expect(d.history.filter((h) => h.type === 'reaffirmed')).toHaveLength(1);
   });
+
+  test('review round 3: after a read failure, the same reaffirmed value comes back as ok, not "can\'t check"', async () => {
+    const { fake, engine, svc, tick } = await setup();
+    fake.issues.get('MSD-12')!.duedate = '2027-02-14';
+    await engine.checkDecision('100');
+    await svc.respond('100', { action: 'reaffirm', by: OWNER, note: 'ok' });
+    fake.issues.delete('MSD-12');
+    tick('2026-12-05T13:00:00Z');
+    await engine.checkDecision('100');
+    expect((await svc.load('100'))!.tripwires[0]!.state).toBe('unknown');
+    fake.addIssue({ key: 'MSD-12', duedate: '2027-02-14' });
+    tick('2026-12-05T14:00:00Z');
+    await engine.checkDecision('100');
+    const t = (await svc.load('100'))!.tripwires[0]!;
+    expect(t.state).toBe('ok');
+    expect(t.message).toBeUndefined();
+  });
+
+  test('review round 3: a value that recovers and then slips back to the reaffirmed date trips again', async () => {
+    const { fake, engine, svc, tick } = await setup();
+    fake.issues.get('MSD-12')!.duedate = '2027-02-14';
+    await engine.checkDecision('100');
+    await svc.respond('100', { action: 'reaffirm', by: OWNER, note: 'ok' });
+    fake.issues.get('MSD-12')!.duedate = '2027-01-20';
+    tick('2026-12-05T13:00:00Z');
+    await engine.checkDecision('100');
+    fake.issues.get('MSD-12')!.duedate = '2027-02-14';
+    tick('2026-12-05T14:00:00Z');
+    expect(await engine.checkDecision('100')).toMatchObject({ health: 'at_risk', newlyTripped: 1 });
+  });
+
+  test('review round 3: a reaffirm with a new limit that still breaks trips again', async () => {
+    const { fake, engine, svc, tick } = await setup();
+    fake.issues.get('MSD-12')!.duedate = '2027-02-14';
+    await engine.checkDecision('100');
+    const tid = (await svc.load('100'))!.tripwires[0]!.id;
+    await svc.respond('100', { action: 'reaffirm', by: OWNER, note: 'new limit', newLimits: { [tid]: '2027-02-10' } });
+    tick('2026-12-05T13:00:00Z');
+    expect(await engine.checkDecision('100')).toMatchObject({ health: 'at_risk', newlyTripped: 1 });
+  });
+
+  test('review round 3: an assumption written straight into the page property is not read as the app', async () => {
+    const fake = new FakeAtlassian();
+    fake.addPage('100');
+    fake.addIssue({ key: 'MSD-12', duedate: '2027-01-28' });
+    fake.addIssue({ key: 'HR-1', duedate: '2027-05-01' });
+    const store = new Map<string, string[]>();
+    const targets = { get: async (k: string) => store.get(k), set: async (k: string, v: string[]) => void store.set(k, v) };
+    let n = 0;
+    const deps = { app: fake, now: () => new Date('2026-12-05T10:00:00Z'), newId: () => `id${++n}`, targets };
+    const svc = new DecisionService(deps);
+    const engine = new EngineService(deps);
+    await svc.create('100', FIELDS, OWNER);
+    await svc.addTripwire('100', 'Payments epic ships by 1 Feb', dateSpec, OWNER);
+    expect(store.get('100')).toEqual(['issue:MSD-12']);
+    // An editor PUTs a tripwire on a hidden issue through the REST API.
+    await svc.mutate('100', (d) => ({
+      ...d,
+      tripwires: [...d.tripwires, { ...d.tripwires[0]!, id: 'evil', params: { issueKey: 'HR-1', field: 'duedate', limit: '2027-01-01' } } as typeof d.tripwires[0]],
+    }));
+    await engine.checkDecision('100');
+    const evil = (await svc.load('100'))!.tripwires.find((t) => t.id === 'evil')!;
+    expect(evil.state).toBe('unknown');
+    expect(evil.last?.value).toBeNull();
+    expect(fake.created).toHaveLength(0);
+  });
+
+  test('review round 3: a decision from before the target check is pinned on its first run', async () => {
+    const { svc, engine } = await setup();
+    const store = new Map<string, string[]>();
+    const targets = { get: async (k: string) => store.get(k), set: async (k: string, v: string[]) => void store.set(k, v) };
+    const e2 = new EngineService({ ...(engine as unknown as { deps: object }).deps, targets } as never);
+    expect(await e2.checkDecision('100')).toMatchObject({ health: 'healthy' });
+    expect(store.get('100')).toEqual(['issue:MSD-12']);
+    expect((await svc.load('100'))!.tripwires[0]!.state).toBe('ok');
+  });
 });
+

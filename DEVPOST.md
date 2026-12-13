@@ -45,7 +45,7 @@ Decision apps on the Marketplace (decision logs, approval workflows, decision ti
 
 ## How we built it
 - **Forge only, no external services.** Data stays in Atlassian: each decision is a Confluence **page property**, so its permissions follow the page; each watched Jira issue gets an **issue property** pointing back, which powers the Jira panel.
-- **A pure TypeScript domain core** (evaluation rules, health state machine, validation) behind thin Jira/Confluence adapters. 160 Jest tests (about 93 % statement coverage when last measured).
+- **A pure TypeScript domain core** (evaluation rules, health state machine, validation) behind thin Jira/Confluence adapters. 176 Jest tests, including the permission checks of every resolver.
 - **Permissions everywhere:** the register, Rovo and the Jira panel search **as the person** (asUser), so they only list decisions on pages that person can view. Adding an assumption reads its first value as the person too. The hourly check then runs as the app, and the card shows what it observed to everyone who can view the page. Only page editors can change a decision. Adding a Jira tripwire needs create-issue permission in that project. The agent and the panel only count, never describe, decisions on pages you can't view.
 - **A scheduled engine** with a saved cursor and time budget so large sites finish across runs. Revisit creation uses a claim in Forge storage so two runs never create two items.
 - **Rovo actions** return facts and links only. The agent prompt forbids guessing and handles "not found" explicitly.

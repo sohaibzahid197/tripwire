@@ -209,6 +209,7 @@ export async function linkIssues(client: ProductClient, from: string, to: string
       headers: JSON_HEADERS,
       body: JSON.stringify({ type: { name: 'Relates' }, inwardIssue: { key: from }, outwardIssue: { key: to } }),
     }),
+    { write: true },
   );
   return res.ok;
 }
@@ -221,6 +222,7 @@ export async function addComment(client: ProductClient, key: string, text: strin
       headers: JSON_HEADERS,
       body: JSON.stringify({ body: { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] } }),
     }),
+    { write: true },
   );
   return res.ok;
 }
@@ -238,6 +240,7 @@ export async function transitionToDone(client: ProductClient, key: string): Prom
       headers: JSON_HEADERS,
       body: JSON.stringify({ transition: { id: done.id } }),
     }),
+    { write: true },
   );
   return r2.ok;
 }

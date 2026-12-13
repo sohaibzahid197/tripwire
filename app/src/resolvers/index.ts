@@ -11,7 +11,7 @@ import type { Decision, TripwireSpec } from '../domain/types';
 import type { ResponseInput } from '../domain/health';
 import { ISSUE_KEY } from '../domain/validate';
 import { listRegister } from '../services/register';
-import { revisitStore } from '../storage';
+import { revisitStore, targetStore } from '../storage';
 import { canCreateIn } from '../adapters/jira';
 import { DemoService, STEPS, type DemoState, type Step } from '../services/demo';
 
@@ -21,7 +21,7 @@ type Ctx = { accountId?: string; extension?: { content?: { id?: string }; issue?
 
 const asApp = (): ProductClient => api.asApp() as unknown as ProductClient;
 const asUser = (): ProductClient => api.asUser() as unknown as ProductClient;
-const deps = () => ({ app: asApp(), now: () => new Date(), newId: () => randomUUID().slice(0, 8), revisits: revisitStore });
+const deps = () => ({ app: asApp(), now: () => new Date(), newId: () => randomUUID().slice(0, 8), revisits: revisitStore, targets: targetStore });
 const service = () => new DecisionService(deps());
 
 function pageIdOf(ctx: Ctx): string {
@@ -207,7 +207,7 @@ const demoStore = {
 function demo(ctx: Ctx) {
   const c = getAppContext();
   return new DemoService({
-    revisits: revisitStore,
+    revisits: revisitStore, targets: targetStore,
     app: asApp(),
     user: asUser(),
     now: () => new Date(),

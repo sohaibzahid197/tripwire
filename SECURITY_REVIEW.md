@@ -4,12 +4,14 @@ Method: an independent code review (a separate agent reading the code fresh), a 
 
 ## Trust model
 - Decisions are stored in the Confluence page property `tripwire_decision`. **Page editors can write that property directly through the REST API**, so the app treats it as untrusted input.
-- People who can view a page may read and check its decision. Only people who can edit the page may change it (`requireView` / `requireEdit`; the page id comes from the Forge context, never the payload).
+- People who can view a page may read its decision. Only people who can edit the page may run **Check now** or change it. Only people who can edit the page may change it (`requireView` / `requireEdit`; the page id comes from the Forge context, never the payload).
 - Lists shown to a person (register, Rovo, Jira panel) are searched or checked **as that person**. Decisions on pages they can't view appear only as a count ("restricted").
 - The Jira issue property `tripwire-links` (readable by anyone who can see the issue) holds only ids: decision id, page id and assumption ids. Titles and health are read from the page after a `canViewPage` check (fixed in review round 2).
 - `manage:jira-configuration` and `delete:page:confluence` are used only by **Load demo data** and **Remove demo data**. Those calls run as the user (`asUser`) and only for site admins.
 - **Known limit (review round 1, 13 Dec 2026):** the hourly check and **Check now** run as the app. The values they observe (due date, status, JQL count, page title and version) are stored on the decision and shown to every viewer of the page, and the Revisit item repeats them in Jira. The first value of every assumption is read as the editor who adds it, and only editors can add assumptions or run **Check now** (fixed in this round: it used to need only view access). An editor who later loses access to an issue keeps seeing its observed value on the card. Re-checking as each viewer is not possible from a scheduled trigger.
 - The hourly engine reads Jira as the app. A tripwire's target was checked against the editor's own permissions when it was added (below).
+- **Fixed in review round 3:** each issue, JQL query and page an assumption reads is recorded in app storage (`targets:<pageId>`, which page editors can't write) when someone adds it through Tripwire with their own access checked. The hourly run and **Check now** read only recorded targets. An assumption written straight into the page property shows "Can't check" and is never read as the app. Decisions from before this check are recorded on their first run.
+- **Known limit (review round 3):** a JQL-count assumption counts with the app's access on each hourly run. An editor who can see some issues could change the JQL many times to learn counts about issues they can't see (each change is logged in the decision history with their name). Running the count as each editor offline is not supported by a scheduled trigger.
 
 ## Findings and status
 | # | Severity | Finding | Status |

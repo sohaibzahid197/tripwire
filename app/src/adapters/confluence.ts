@@ -44,6 +44,7 @@ export async function putDecision(
           headers: JSON_HEADERS,
           body: JSON.stringify({ key: PROPERTY_KEY, value: decision, version: { number: existing.version + 1 } }),
         }),
+        { write: true },
       )
     : await withRetry(() =>
         client.requestConfluence(route`/wiki/api/v2/pages/${pageId}/properties`, {
@@ -51,6 +52,7 @@ export async function putDecision(
           headers: JSON_HEADERS,
           body: JSON.stringify({ key: PROPERTY_KEY, value: decision }),
         }),
+        { write: true },
       );
   if (!res.ok) throw await toAppError(res, 'the decision');
   const body = (await res.json()) as { id: string; version: { number: number } };
@@ -70,6 +72,7 @@ export async function syncLabels(client: ProductClient, pageId: string, health: 
         headers: JSON_HEADERS,
         body: JSON.stringify(toAdd.map((name) => ({ prefix: 'global', name }))),
       }),
+      { write: true },
     );
     if (!res.ok) throw await toAppError(res, 'page labels');
   }

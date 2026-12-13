@@ -63,7 +63,13 @@ export function applyEvaluations(
     if (r.state === 'tripped') {
       // Same value a person already reaffirmed, or a watched page with no new version: still ok.
       const seen = (t.state === 'ok' || t.state === 'unknown') && t.baseline && t.baseline.value === r.value && (t.acked || t.kind === 'page_changed');
-      if (seen) return next;
+      if (seen) {
+        // Readable again with the value a person already saw: back to ok, not stuck at "Can't check".
+        if (t.state === 'unknown') changed = true;
+        next.state = 'ok';
+        delete next.message;
+        return next;
+      }
       if (t.state !== 'tripped') {
         delete next.acked;
         next.state = 'tripped';
@@ -90,6 +96,11 @@ export function applyEvaluations(
       return next;
     }
     if (t.state === 'unknown') changed = true; // came back from unknown
+    // The data recovered: a later return to the old value is a new breach, so forget the acknowledgement.
+    if (t.acked && t.baseline && t.baseline.value !== r.value) {
+      delete next.acked;
+      changed = true;
+    }
     next.state = 'ok';
     delete next.message;
     return next;
@@ -136,7 +147,11 @@ export function respond(decision: Decision, r: Response): Decision {
     delete reset.trippedAt;
     delete reset.message;
     const newLimit = r.newLimits?.[t.id];
-    if (newLimit !== undefined && newLimit !== '') return withNewLimit(reset, newLimit);
+    if (newLimit !== undefined && newLimit !== '') {
+      // A new limit is judged on its own: if the current value still breaks it, it trips again.
+      delete reset.acked;
+      return withNewLimit(reset, newLimit);
+    }
     return reset;
   });
   const type = r.action === 'reaffirm' ? 'reaffirmed' : 'revised';

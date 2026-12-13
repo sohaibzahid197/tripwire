@@ -111,7 +111,8 @@ async function listByHealth(c: Clients, want: string) {
 
 /** explain-decision: full evidence for one decision, by page id, title, or the current page. */
 export async function explainDecision(c: Clients, input: { pageId?: string; title?: string; contextPageId?: string }) {
-  let pageId = input.pageId && /^\d+$/.test(String(input.pageId)) ? String(input.pageId) : undefined;
+  if (input.pageId && !/^\d+$/.test(String(input.pageId).trim()) && !input.title) return { found: false, message: 'That is not a valid page id. Ask for the decision title instead.' };
+  let pageId = input.pageId && /^\d+$/.test(String(input.pageId).trim()) ? String(input.pageId).trim() : undefined;
   if (!pageId && input.title) {
     const q = String(input.title).toLowerCase();
     const { rows } = await listRegister(c.user, c.app);
@@ -140,19 +141,31 @@ export async function decisionsForIssue(c: Clients, input: { issueKey?: string }
   if (!(await getIssueFacts(c.user, key))) return { found: false, message: `${key} doesn't exist or you can't see it.` };
   const links = await getIssueLinks(c.user, key);
   const base = await jiraBase(c.app);
-  const decisions = [];
+  const all = links.decisions.filter((x) => x.pageId);
+  const picked = all.slice(0, 20);
   let restricted = 0;
-  for (const l of links.decisions.filter((x) => x.pageId)) {
-    if (!(await canViewPage(c.user, l.pageId))) {
-      restricted++;
-      continue;
-    }
-    const s = await getDecision(c.app, l.pageId);
-    if (!s) continue;
-    const d = await describe(c, s.decision, base, true);
-    decisions.push({ ...d, assumptions: d.assumptions.filter((a) => a.issue?.key === key) });
-  }
-  return { found: true, issueKey: key, decisions, restrictedDecisions: restricted, note: restricted ? 'Mention restricted decisions only as a count.' : undefined };
+  // In parallel: Rovo actions have a time limit.
+  const decisions = (
+    await Promise.all(
+      picked.map(async (l) => {
+        if (!(await canViewPage(c.user, l.pageId))) {
+          restricted++;
+          return null;
+        }
+        const s = await getDecision(c.app, l.pageId);
+        if (!s) return null;
+        const d = await describe(c, s.decision, base, true);
+        const direct = d.assumptions.filter((a) => a.issue?.key === key);
+        const isRevisit = s.decision.revisitIssueKey === key;
+        return {
+          ...d,
+          dependsVia: direct.length ? 'assumption on this issue' : isRevisit ? 'this issue is its Revisit item' : 'a JQL or other assumption',
+          assumptions: direct.length ? direct : d.assumptions,
+        };
+      }),
+    )
+  ).filter((x) => x !== null);
+  return { found: true, issueKey: key, decisions, truncated: all.length > picked.length, restrictedDecisions: restricted, note: restricted ? 'Mention restricted decisions only as a count.' : undefined };
 }
 
 /** suggest-tripwires: Jira issues mentioned on a page, with the facts a tripwire would watch. */
@@ -165,9 +178,9 @@ export async function suggestTripwires(c: Clients, input: { pageId?: string; con
   const keys = [...new Set(body.match(/\b[A-Z][A-Z0-9_]{1,9}-\d+\b/g) ?? [])].slice(0, 10);
   const existing = (await getDecision(c.app, pageId))?.decision;
   const watched = new Set((existing?.tripwires ?? []).flatMap((t) => (t.kind === 'issue_date' || t.kind === 'issue_status' ? [t.params.issueKey] : [])));
+  const facts = await Promise.all(keys.map(async (key) => [key, await getIssueFacts(c.user, key)] as const));
   const candidates = [];
-  for (const key of keys) {
-    const f = await getIssueFacts(c.user, key);
+  for (const [key, f] of facts) {
     if (!f) continue;
     candidates.push({
       issueKey: key,

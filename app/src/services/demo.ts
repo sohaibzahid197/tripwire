@@ -525,13 +525,15 @@ export class DemoService {
     const s = await this.d.store.get();
     if (!s) return { pages: 0, project: false };
     let pages = 0;
-    for (const id of Object.values(s.pages)) {
+    const left: Record<string, string> = {};
+    for (const [name, id] of Object.entries(s.pages)) {
       const res = await withRetry(() =>
         this.d.user.requestConfluence(route`/wiki/api/v2/pages/${id}`, {
           method: "DELETE",
         }),
       );
       if (res.ok || res.status === 404) pages++;
+      else left[name] = id;
     }
     let project = false;
     if (s.projectCreated) {
@@ -542,7 +544,18 @@ export class DemoService {
         ),
       );
       project = res.ok || res.status === 404;
-      if (!project) throw await toAppError(res, "the demo project");
+      if (!project) {
+        await this.d.store.set({ ...s, pages: left });
+        throw await toAppError(res, "the demo project");
+      }
+    }
+    if (Object.keys(left).length) {
+      // Keep the pages we couldn't delete so "Remove demo data" can try them again.
+      await this.d.store.set({ ...s, pages: left, projectCreated: false });
+      throw new AppError(
+        "no_access",
+        `Couldn't move ${Object.keys(left).length} demo page(s) to the trash. Check you can delete pages in that space, then try again.`,
+      );
     }
     await this.d.store.set(null);
     return { pages, project };

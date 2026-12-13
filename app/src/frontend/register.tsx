@@ -61,7 +61,9 @@ function DemoBox({ status, reload, settle }: { status: DemoStatus; reload: () =>
     try {
       for (const st of STEPS) {
         setBusy(st.text);
-        await call('demo.run', { step: st.step, spaceId: space?.value ?? s?.spaceId });
+        const args = { step: st.step, spaceId: space?.value ?? s?.spaceId };
+        // Each step is safe to run again, so retry once before showing an error (slow sites can time out).
+        await call('demo.run', args).catch(() => call('demo.run', args));
       }
     } catch (e) {
       setError(`${(e as Error).message} You can run "Load demo data" again to continue.`);
@@ -101,6 +103,11 @@ function DemoBox({ status, reload, settle }: { status: DemoStatus; reload: () =>
             Creates a fictional example (Northwind Labs): a Jira project TRIPDEMO with 12 issues, and 3 decision pages in the space you choose. One decision is At risk with a
             Revisit item, one is Healthy and one Needs review. Takes about a minute. You can remove it all later.
           </Text>
+          {status.spaces.length === 0 ? (
+            <SectionMessage appearance="warning">
+              <Text>No Confluence space found that you can add pages to. Create a space first, then reload this page.</Text>
+            </SectionMessage>
+          ) : null}
           <Box xcss={xcss({ maxWidth: '320px' })}>
             <Select
               inputId="demo-space"

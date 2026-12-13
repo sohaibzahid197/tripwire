@@ -4,7 +4,7 @@ import { addHistory, applyEvaluations } from '../domain/health';
 import { AppError, type ProductClient } from '../adapters/http';
 import { getDecision, getPageVersion, pageUrl, searchDecisionPages } from '../adapters/confluence';
 import { countJql, createIssue, fetchIssues, isIssueOpen, linkIssues, pickIssueType } from '../adapters/jira';
-import { DecisionService, today, type Deps } from './decisions';
+import { DecisionService, targetOf, today, type Deps } from './decisions';
 
 export type CheckResult = { pageId: string; health: Decision['health']; newlyTripped: number; revisitIssueKey?: string; error?: string };
 export type RunSummary = { checked: number; tripped: number; revisits: number; errors: number; next: number | null };
@@ -55,13 +55,34 @@ export class EngineService {
   async checkDecision(pageId: string): Promise<CheckResult> {
     const stored = await getDecision(this.deps.app, pageId);
     if (!stored) throw new AppError('not_found', 'No decision on this page yet');
-    const obs = await observeAll(this.deps.app, stored.decision.tripwires);
+    // Only read data someone added through Tripwire (with their own access checked), never targets
+    // written straight into the page property. Pages from before this check are pinned on first run.
+    let allowed: string[] | undefined;
+    if (this.deps.targets) {
+      allowed = await this.deps.targets.get(pageId);
+      if (!allowed) {
+        allowed = stored.decision.tripwires.map(targetOf).filter((x): x is string => !!x);
+        await this.deps.targets.set(pageId, allowed);
+      }
+    }
+    const isAllowed = (t: Tripwire) => {
+      const target = targetOf(t);
+      return !allowed || !target || allowed.includes(target);
+    };
+    const startedAt = this.deps.now().getTime();
+    const obs = await observeAll(this.deps.app, stored.decision.tripwires.filter(isAllowed));
     const now = this.deps.now();
     const day = today(now);
     let newly: Tripwire[] = [];
     const saved = await this.decisions.mutate(pageId, (d) => {
+      // A person responded while we were reading: these values may be older than their response.
+      if (d.history.some((h) => (h.type === 'reaffirmed' || h.type === 'revised') && Date.parse(h.at) > startedAt)) return d;
       const results = new Map<string, Evaluation>();
       for (const t of d.tripwires) {
+        if (!isAllowed(t)) {
+          results.set(t.id, { state: 'unknown', value: null, label: "Can't check", message: 'This assumption was not added through Tripwire. Remove it and add it again.' });
+          continue;
+        }
         const o = obs.get(t.id);
         if (o) results.set(t.id, evaluate(t, o, day));
       }
@@ -105,6 +126,12 @@ export class EngineService {
           : { ...next, lastError: detail };
       });
 
+    // A stale claim may mean an earlier run created the item but couldn't save it: adopt it, don't duplicate.
+    if (seen?.startsWith(PENDING)) {
+      const prior = await this.deps.revisits?.get(d.pageId).catch(() => undefined);
+      if (prior && prior !== d.revisitIssueKey && (await isIssueOpen(app, prior).catch(() => null)) === true)
+        return release(`Recorded ${prior} for the owner to revisit this decision`, prior);
+    }
     if (!projectKey) return release('No Jira project to create a Revisit item in (add a Jira-based assumption)');
     try {
       const typeId = await pickIssueType(app, projectKey);
