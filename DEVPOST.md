@@ -8,6 +8,7 @@
 **Installation link:** the distribution link in README.md (production, Confluence + Jira)
 **Code:** https://github.com/sohaibzahid197/tripwire (MIT)
 **Built with:** Atlassian Forge, UI Kit, Rovo agents, Forge MCP (rovo:mcp), TypeScript, Jest
+**Image gallery (upload in this order):** docs/screenshots/at-risk-card.jpg, register.jpg, jira-panel.jpg, rovo-answer.jpg, respond.jpg, healthy-again.jpg. All are real frames from the demo video (13 Dec 2026).
 
 ---
 
@@ -75,4 +76,4 @@ Built entirely on Forge: Confluence macro (UI Kit), Confluence global page, Jira
 The Tripwire agent is useful because the data behind it doesn't exist anywhere else: which decisions rest on which Jira facts, and which of those have broken. Its four actions (`list-decisions`, `explain-decision`, `decisions-for-issue`, `suggest-tripwires`) are reusable by any Rovo agent and are also exposed as an MCP server. They run as the asking user, return only facts and links, and the agent is instructed never to invent decisions, values or people. Tested live with questions about at-risk decisions, issue dependencies (two actions in one answer) and a decision that doesn't exist, which it correctly says it can't find; plus unit tests for every action, including hidden pages.
 
 ## Judge setup
-See README.md → "Install (judges)" and "Try it in 2 minutes". Rovo is optional: only the agent step needs it. We tested the agent live on our development site; Rovo was not turned on for the clean production test site.
+See README.md → "Install (judges)" and "Try it in 2 minutes". Rovo is optional: only the agent step needs it. We tested the agent live on our development site; Rovo was not turned on for the clean production test site. To judge the agent without Rovo, see docs/screenshots/rovo-answer.jpg or the video at 1:59–2:47.

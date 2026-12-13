@@ -73,12 +73,24 @@ The demo is only a starting point. Any page can hold a decision:
 4. Click **Check now**. Every assumption shows Holds, No longer holds or Can't check.
 5. Change the Jira issue (move its due date past the limit, or move it to a status you listed) and click **Check now** again. The decision turns At risk and a Revisit item is created.
 
+## Screenshots
+
+All from the demo data on our test site, 13 Dec 2026 (also in the video).
+
+| | |
+|---|---|
+| ![Decision card: one assumption no longer holds](docs/screenshots/at-risk-card.jpg) The decision card: the payments epic is due after its limit, so the decision is At risk and a Revisit item exists. | ![Register](docs/screenshots/register.jpg) The register: every decision on the site, at risk first. |
+| ![Jira panel](docs/screenshots/jira-panel.jpg) In Jira: which decisions depend on this issue. | ![Rovo answer](docs/screenshots/rovo-answer.jpg) The Rovo agent answers from real checks, with links. |
+| ![Respond](docs/screenshots/respond.jpg) The owner responds: reaffirm with a new limit and a note. | ![Healthy again](docs/screenshots/healthy-again.jpg) Healthy again; the note and the closed Revisit item are in the history. |
+
 ## Rovo
 
 The agent needs Rovo turned on for the site (an org admin does this in Atlassian Administration; see Atlassian's Rovo docs). Without Rovo, everything else in Tripwire works. Two answers from live tests, shortened:
 
 > **Which decisions are at risk and why?**
-> 1 decision is at risk: **Launch Atlas in Q2** (owner: you). "Payments epic ships at least two weeks before launch" no longer holds: due <date>, limit <date> (TRIPDEMO-1; dates depend on the day you load the demo). Revisit item: TRIPDEMO-13.
+> There is 1 decision at risk: **Decision: Launch Atlas in Q2 (demo)**, owner Sohaib Zahid. Assumption "Payments epic ships at least two weeks before launch". Observed: "Due 13 Feb 2027 · limit 30 Jan 2027". Limit: "30 Jan 2027". Stopped holding: "5 Dec 2026, 23:14 UTC". Jira issue: TRIPDEMO-1: Payments epic: card checkout for Atlas. Revisit item: TRIPDEMO-13: Revisit: Launch Atlas in Q2.
+>
+> (Recorded on our test site on 13 Dec 2026; see the screenshot below. Dates depend on the day you load the demo.)
 >
 > **Explain "Move HQ to Mars"**
 > I don't see any decision titled "Move HQ to Mars" that you have permission to view.
