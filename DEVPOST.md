@@ -1,4 +1,5 @@
-# Devpost submission draft (Gate 5: you review, edit and submit)
+<!-- DO NOT PASTE ANYTHING ABOVE THE FIRST --- LINE INTO DEVPOST. It is for you only. -->
+# Devpost submission draft
 
 **Project name:** Tripwire
 **Tagline:** Decisions that warn you when the assumptions behind them stop being true.
@@ -13,6 +14,8 @@
 ---
 
 ## Inspiration
+The launch date slipped in Jira on a Tuesday. The decision page in Confluence still said "Go". Nobody connected the two until the steering meeting three weeks later.
+
 Decision logs remember what you decided. Tripwire tells you when the reasons stop being true.
 
 Product leads, engineering managers and PMO/ops teams make decisions on top of assumptions: "the payments epic ships two weeks before launch", "we'll have fewer than five open blockers". The decision goes on a Confluence page and the work moves on in Jira. When the assumption quietly breaks (a due date slips, a dependency is cancelled), nothing connects that change back to the decision. People often find out weeks later, in a status or steering meeting, while the team keeps spending on a plan whose reasons stopped being true. Decision logs record decisions. Nothing watches them. Review dates and Jira automation don't know which decision rests on which Jira fact, so a slip never reaches the decision, its owner or its history.
@@ -30,7 +33,7 @@ Tripwire turns the assumptions behind a decision into **tripwires on live Atlass
 - **Jira issue panel:** every issue shows which decisions depend on it.
 - **Register:** every decision on the site, at-risk first, with filters.
 - **Rovo agent "Tripwire":** "Which decisions are at risk and why?", "What depends on TRIPDEMO-1?", and suggests assumptions for a page. It answers only from real data, with links, and says so when it finds nothing.
-- **MCP server:** the same read-only actions via `rovo:mcp`, with an open `skill.md` . Tested on production on 13 Dec 2026 from the open-source MCP Inspector: OAuth sign-in, all 4 tools listed, and `list-decisions` and `decisions-for-issue` returned real data (proof: docs/proof/mcp-inspector-production.jpg).
+- **MCP server:** the same read-only actions via `rovo:mcp`, with an open `skill.md`. Tested on production on 13 Dec 2026 from the open-source MCP Inspector: OAuth sign-in, all 4 tools listed, and `list-decisions` and `decisions-for-issue` returned real data (proof: docs/proof/mcp-inspector-production.jpg).
 - **Load demo data:** one button builds a full scenario (Jira project, 12 issues, 3 decision pages) in about a minute, and one button removes it.
 
 
@@ -60,6 +63,10 @@ Decision apps on the Marketplace (decision logs, approval workflows, decision ti
 ## Accomplishments that we're proud of
 - A complete loop across three products: Confluence decision → Jira change → alert, Revisit item and Rovo answer → owner response that closes the loop.
 - Judges get a working scenario in about a minute, on a free site, without a card.
+- 176 automated Jest tests, including the permission checks of every resolver.
+- Three rounds of independent code and security review, each followed by fixes and a full retest.
+- A clean install on a brand-new site, which found and fixed a real bug before submission.
+- The MCP server called from an outside client (the open-source MCP Inspector) on production, with OAuth sign-in and real data returned.
 
 ## What we learned
 Storing data in page and issue properties (instead of an external database) gives permission-correct sharing between Confluence, Jira and Rovo for free.
@@ -76,4 +83,4 @@ Built entirely on Forge: Confluence macro (UI Kit), Confluence global page, Jira
 The Tripwire agent is useful because the data behind it doesn't exist anywhere else: which decisions rest on which Jira facts, and which of those have broken. Its four actions (`list-decisions`, `explain-decision`, `decisions-for-issue`, `suggest-tripwires`) are reusable by any Rovo agent and are also exposed as an MCP server. They run as the asking user, return only facts and links, and the agent is instructed never to invent decisions, values or people. Tested live with questions about at-risk decisions, issue dependencies (two actions in one answer) and a decision that doesn't exist, which it correctly says it can't find; plus unit tests for every action, including hidden pages.
 
 ## Judge setup
-See README.md → "Install (judges)" and "Try it in 2 minutes". Rovo is optional: only the agent step needs it. We tested the agent live on our development site; Rovo was not turned on for the clean production test site. To judge the agent without Rovo, see docs/screenshots/rovo-answer.jpg or the video at 1:59–2:47.
+See README.md → "Install (judges)" and "Try it in 2 minutes". Rovo is optional: only the agent step needs it. We tested the agent live on our development site; Rovo was not turned on for the clean production test site. To judge the agent without Rovo, see docs/screenshots/rovo-answer.jpg or the video at 1:59–2:47. Judges can also call the same four tools without Rovo, from any MCP client (we used the free MCP Inspector): see skill.md → "Connecting".
