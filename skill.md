@@ -51,6 +51,10 @@ All tools are read-only. They run as the person asking, so they only return deci
 
 ## Connecting
 
-Inside Atlassian, the tools are available to Rovo agents in Rovo Studio once Tripwire is installed. For external MCP clients, an admin must allow MCP access to the app in Atlassian Administration. The server is then reached through Atlassian's Forge MCP endpoint for the app.
+Inside Atlassian, the tools are available to Rovo agents in Rovo Studio once Tripwire is installed. For external MCP clients (tested with the open-source MCP Inspector):
+
+1. A site admin turns on **Expose tools to MCP-compatible apps** for Tripwire in Atlassian Administration → your site → Connected apps → tripwire → View app details.
+2. Add a remote MCP server (Streamable HTTP) with the URL `https://mcp.atlassian.com/forge/dfe21a0f-1580-4890-81b5-908fd469ed08`.
+3. Connect, sign in with your Atlassian account and approve access for your site. Tools run with your own permissions.
 
 License: MIT.

@@ -30,7 +30,7 @@ Tripwire turns the assumptions behind a decision into **tripwires on live Atlass
 - **Jira issue panel:** every issue shows which decisions depend on it.
 - **Register:** every decision on the site, at-risk first, with filters.
 - **Rovo agent "Tripwire":** "Which decisions are at risk and why?", "What depends on TRIPDEMO-1?", and suggests assumptions for a page. It answers only from real data, with links, and says so when it finds nothing.
-- **MCP server:** the same read-only actions via `rovo:mcp`, with an open `skill.md` (deployed; not yet called from an outside MCP client in our tests).
+- **MCP server:** the same read-only actions via `rovo:mcp`, with an open `skill.md` . Tested on production on 13 Dec 2026 from the open-source MCP Inspector: OAuth sign-in, all 4 tools listed, and `list-decisions` and `decisions-for-issue` returned real data (proof: docs/proof/mcp-inspector-production.jpg).
 - **Load demo data:** one button builds a full scenario (Jira project, 12 issues, 3 decision pages) in about a minute, and one button removes it.
 
 

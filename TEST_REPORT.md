@@ -166,3 +166,12 @@ Done after the Forge API token was replaced.
 | Respond: reaffirm with a note | PASS: Healthy, note saved once, TRIPDEMO3-13 closed |
 | Check now after the reaffirm | PASS: still Healthy (the acknowledged slip does not trip again) |
 | Jira panel on TRIPDEMO3-1 (opened from the issue's app actions) | PASS: "1 decision depends on this issue", Healthy, no DEV badge |
+
+## MCP server from an outside client (13 Dec 2026, production 3.6.0)
+| Step | Result |
+|---|---|
+| Admin: Expose tools to MCP-compatible apps for Tripwire on the judge-test site | Enabled |
+| MCP Inspector 2.19 → Streamable HTTP `https://mcp.atlassian.com/forge/dfe21a0f-1580-4890-81b5-908fd469ed08` | PASS: OAuth sign-in, connected (MCP 2025-03-26), tools/list returned 4 read-only tools |
+| `list-decisions` with health `all` | PASS in 4.8 s: 4 decisions with counts (1 At risk, 1 Needs review, 2 Healthy) and evidence |
+| `decisions-for-issue` TRIPDEMO3-1 | PASS in 4.5 s: Launch Atlas in Q2, dependsVia "assumption on this issue", recent activity including the reaffirm note |
+Proof: docs/proof/mcp-inspector-production.jpg
