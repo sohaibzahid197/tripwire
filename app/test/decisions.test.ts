@@ -55,7 +55,7 @@ describe('DecisionService', () => {
     expect(d.tripwires[0]).toMatchObject({ id: 't1', state: 'ok', baseline: { value: '2027-01-28' } });
     expect(d.health).toBe('healthy');
     expect(fake.issueProps.get('MSD-12/tripwire-links')).toEqual({
-      decisions: [{ id: 'dec_100', pageId: '100', title: 'Launch Atlas in Q2', health: 'healthy', tripwireIds: ['t1'] }],
+      decisions: [{ id: 'dec_100', pageId: '100', tripwireIds: ['t1'] }], // ids only: issue viewers can read this
     });
   });
 
@@ -67,7 +67,7 @@ describe('DecisionService', () => {
     expect(d.tripwires[0]).toMatchObject({ state: 'tripped', trippedAt: '2026-12-05T10:00:00.000Z' });
     expect(d.health).toBe('at_risk');
     expect(labels(fake)).toEqual(['tripwire-at-risk', 'tripwire-decision']);
-    expect((fake.issueProps.get('MSD-12/tripwire-links') as { decisions: Array<{ health: string }> }).decisions[0]?.health).toBe('at_risk');
+    expect((fake.issueProps.get('MSD-12/tripwire-links') as { decisions: Array<{ health?: string }> }).decisions[0]?.health).toBeUndefined();
   });
 
   test('addTripwire validates input and needs an existing decision', async () => {
@@ -112,7 +112,7 @@ describe('DecisionService', () => {
     await svc.create('100', FIELDS, OWNER);
     await svc.addTripwire('100', 'a', dateSpec, OWNER);
     await svc.updateFields('100', { ...FIELDS, title: 'Launch Atlas in Q3' }, OWNER);
-    expect((fake.issueProps.get('MSD-12/tripwire-links') as { decisions: Array<{ title: string }> }).decisions[0]?.title).toBe('Launch Atlas in Q3');
+    expect((fake.issueProps.get('MSD-12/tripwire-links') as { decisions: Array<{ title?: string }> }).decisions[0]?.title).toBeUndefined();
     await expect(svc.updateFields('100', { ...FIELDS, decidedOn: 'x' }, OWNER)).rejects.toMatchObject({ code: 'validation' });
   });
 
@@ -198,7 +198,7 @@ describe('adapters', () => {
 
   test('issue link helpers are no-ops when unchanged', async () => {
     const { fake } = setup();
-    const link = { id: 'd', pageId: '1', title: 't', health: 'healthy' as const, tripwireIds: ['x'] };
+    const link = { id: 'd', pageId: '1', tripwireIds: ['x'] };
     await upsertIssueLink(fake, 'MSD-12', link);
     const writes = fake.calls.filter((c) => c.startsWith('PUT')).length;
     await upsertIssueLink(fake, 'MSD-12', link);

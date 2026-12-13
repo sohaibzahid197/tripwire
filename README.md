@@ -25,7 +25,7 @@ Built on Atlassian Forge for Confluence, Jira and Rovo. No external services and
   | Confluence page changed | a page the decision relies on is edited |
 
 - **Hourly checks**, plus **Check now** on the card.
-- **One Revisit item** per at-risk decision, assigned to the owner and linked to the issues that broke. It's never duplicated.
+- **One Revisit item** per at-risk decision, assigned to the owner and linked to the issues that broke (a stored claim prevents duplicates).
 - **Respond:** the owner reaffirms (optionally with new limits), revises or supersedes the decision, with a required note. This closes the Revisit item with that note.
 - **Jira issue panel:** shows which decisions depend on the issue.
 - **Register** (Confluence → Apps → Tripwire): every decision, at-risk ones first, with filters.

@@ -62,7 +62,7 @@ export function applyEvaluations(
 
     if (r.state === 'tripped') {
       // Same value a person already reaffirmed, or a watched page with no new version: still ok.
-      const seen = t.state === 'ok' && t.baseline && t.baseline.value === r.value && (t.acked || t.kind === 'page_changed');
+      const seen = (t.state === 'ok' || t.state === 'unknown') && t.baseline && t.baseline.value === r.value && (t.acked || t.kind === 'page_changed');
       if (seen) return next;
       if (t.state !== 'tripped') {
         delete next.acked;

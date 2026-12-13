@@ -255,8 +255,6 @@ export class DecisionService {
         await upsertIssueLink(this.deps.app, key, {
           id: after.id,
           pageId: after.pageId,
-          title: after.title,
-          health: after.health,
           tripwireIds: ids,
         });
       } catch (e) {

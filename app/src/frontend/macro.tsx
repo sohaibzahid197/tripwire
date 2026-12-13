@@ -174,7 +174,7 @@ function AddTripwireModal(props: { onClose: () => void; onSaved: (d: Decision) =
             <TextArea id="tw-stmt" defaultValue={statement} placeholder='e.g. "Payments epic ships by 1 Feb"' onChange={(e) => setStatement(e.target.value)} />
           </Box>
           <Box>
-            <Label labelFor="tw-kind">How should Tripwire check it?</Label>
+            <Text weight="semibold">How should Tripwire check it?</Text>
             <RadioGroup
               name="tw-kind"
               value={kind}
@@ -280,6 +280,8 @@ function describe(t: Tripwire): string {
 }
 
 function TripwireRow(props: { t: Tripwire; canEdit: boolean; onRemove: () => void }) {
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
   const { t } = props;
   return (
     <Box xcss={rowStyle}>
@@ -289,7 +291,16 @@ function TripwireRow(props: { t: Tripwire; canEdit: boolean; onRemove: () => voi
             <Lozenge appearance={STATE_APPEARANCE[t.state]}>{STATE_TEXT[t.state]}</Lozenge>
             <Text weight="semibold">{t.statement}</Text>
           </Inline>
-          {props.canEdit ? <Button appearance="subtle" spacing="compact" onClick={props.onRemove}>Remove</Button> : null}
+          {props.canEdit ? (
+            sure ? (
+              <ButtonGroup label="Confirm remove">
+                <Button appearance="warning" spacing="compact" isDisabled={busy} onClick={() => { setBusy(true); props.onRemove(); }}>Stop watching</Button>
+                <Button appearance="subtle" spacing="compact" onClick={() => setSure(false)}>Cancel</Button>
+              </ButtonGroup>
+            ) : (
+              <Button appearance="subtle" spacing="compact" onClick={() => setSure(true)}>Remove</Button>
+            )
+          ) : null}
         </Inline>
         <Text size="small">{describe(t)}</Text>
         <Text size="small">Now: {t.last?.label ?? '—'} · checked {formatDateTime(t.last?.at)}</Text>
@@ -342,6 +353,7 @@ function RespondModal(props: { decision: Decision; onClose: () => void; onSaved:
           {broken.map((t) => (
             <Text key={t.id}>{t.statement}: {t.message ?? t.last?.label}</Text>
           ))}
+          <Text weight="semibold">How do you want to respond?</Text>
           <RadioGroup name="action" options={ACTIONS} value={action} onChange={(e) => setAction(e.target.value as typeof action)} />
           {action !== 'supersede'
             ? broken
@@ -479,7 +491,10 @@ function App() {
           <Heading size="xsmall">
             {d.tripwires.length === 0
               ? 'Assumptions'
-              : `Assumptions (${d.tripwires.filter((t) => t.state === 'tripped').length} of ${d.tripwires.length} no longer hold)`}
+              : (() => {
+                  const broken = d.tripwires.filter((t) => t.state === 'tripped').length;
+                  return broken === 0 ? `Assumptions (all ${d.tripwires.length} hold)` : `Assumptions (${broken} of ${d.tripwires.length} no longer ${broken === 1 ? 'holds' : 'hold'})`;
+                })()}
           </Heading>
           {d.tripwires.length === 0 ? <Text>{COPY.noTripwires}</Text> : null}
           <Stack>

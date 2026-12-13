@@ -132,5 +132,9 @@ New low bug B18 (stale Revisit key in demo status line).
 | B1 own decision: `/Tripwire` → click "Tripwire decision" → publish → Record decision | PASS (pressing Enter before the menu item finished loading inserted nothing; README says to click) |
 | B2 status tripwire with live preview ("Holds · Status: Backlog") | PASS |
 | B4 move TRIPDEMO2-5 to Done → Check now → At risk, evidence, Revisit TRIPDEMO2-14 | PASS |
-| D1 hourly run on production: TRIPDEMO2-2 due moved to 20 Mar 2027 at 21:22 UTC, no Check now | PENDING (check after the next hourly run) |
-Tests: 157/157.
+| D1 hourly run on production: TRIPDEMO2-2 due moved to 20 Mar 2027 at 21:22 UTC, no Check now | **PASS.** The scheduled run tripped "Mobile onboarding is ready before launch" at 02:57 local (21:57 UTC) on its own; the decision went from 1 to 2 broken assumptions; all 4 decisions show the same scheduled check time. Proof: docs/proof/d1-hourly-trip-production.jpg |
+Tests: 161/161.
+
+
+## Review round 2 (13 Dec 2026)
+10 read-only reviewers. Fixed: a read failure after Reaffirm re-tripped the same value (now covered by a test); the Jira issue property no longer stores decision titles or health (ids only); Rovo list-decisions maps health words and rejects unknown ones; explain-decision matches title words in any order; Rovo actions read in parallel; Remove asks for confirmation; heading says "all N hold"; labels on radio groups. Tests: 161/161. Deployed production 3.4.0 and development 6.4.0; card and register verified live on the judge-test site.

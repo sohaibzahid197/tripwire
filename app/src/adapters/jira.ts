@@ -1,5 +1,5 @@
 import { route } from '@forge/api';
-import type { Health, Observation } from '../domain/types';
+import type { Observation } from '../domain/types';
 import { JSON_HEADERS, toAppError, withRetry, type ProductClient } from './http';
 
 export const ISSUE_PROPERTY = 'tripwire-links';
@@ -102,7 +102,8 @@ export async function countJql(client: ProductClient, jql: string): Promise<Obse
 
 // ---- Issue property: which decisions depend on this issue ----
 
-export type IssueLink = { id: string; pageId: string; title: string; health: Health; tripwireIds: string[] };
+/** Stored on the Jira issue, which every viewer of the issue can read: ids only, never titles. */
+export type IssueLink = { id: string; pageId: string; tripwireIds: string[] };
 export type IssueLinks = { decisions: IssueLink[] };
 
 export async function getIssueLinks(client: ProductClient, key: string): Promise<IssueLinks> {

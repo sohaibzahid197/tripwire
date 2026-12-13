@@ -54,11 +54,12 @@ function assumption(t: Tripwire, base: string) {
 async function describe(c: Clients, d: Decision, base: string, detail: boolean) {
   const tripwires = detail ? d.tripwires : d.tripwires.filter((t) => t.state !== 'ok');
   const revisit = d.revisitIssueKey && !d.revisitIssueKey.startsWith('pending:') ? d.revisitIssueKey : null;
+  const [url, owner] = await Promise.all([pageUrl(c.app, d.pageId), displayName(c.app, d.ownerId)]);
   return {
     title: d.title,
-    url: await pageUrl(c.app, d.pageId),
+    url,
     health: HEALTH_WORDS[d.health],
-    owner: await displayName(c.app, d.ownerId),
+    owner,
     decidedOn: d.decidedOn,
     lastCheckedAt: when(d.lastCheckedAt),
     assumptionCount: d.tripwires.length,
@@ -72,16 +73,31 @@ async function describe(c: Clients, d: Decision, base: string, detail: boolean) 
 /** list-decisions: decisions by health; default is the ones that need attention. */
 export async function listDecisions(c: Clients, input: { health?: string }) {
   const want = String(input.health ?? 'attention').toLowerCase().replace(/[\s-]+/g, '_');
+  const SYN: Record<string, string> = { at_risk: 'at_risk', risk: 'at_risk', risky: 'at_risk', broken: 'at_risk', red: 'at_risk', needs_attention: 'attention', review: 'needs_review' };
+  const VALID = ['attention', 'at_risk', 'needs_review', 'healthy', 'superseded', 'all'];
+  const wanted = SYN[want] ?? want;
+  if (!VALID.includes(wanted)) {
+    const note = `Unknown health "${input.health}". Use one of: ${VALID.join(', ')}.`;
+    return { filter: want, totalVisibleDecisions: 0, countsByHealth: {}, decisions: [], truncated: false, note } as Awaited<ReturnType<typeof listByHealth>>;
+  }
+  return listByHealth(c, wanted);
+}
+
+async function listByHealth(c: Clients, want: string) {
   const { rows } = await listRegister(c.user, c.app);
   const match = (h: Health) => (want === 'all' ? h !== 'superseded' : want === 'attention' ? h === 'at_risk' || h === 'needs_review' : h === want);
   const matching = rows.filter((r) => match(r.health));
   const picked = matching.slice(0, 20);
   const base = await jiraBase(c.app);
-  const decisions = [];
-  for (const r of picked) {
-    const s = await getDecision(c.app, r.pageId);
-    if (s) decisions.push(await describe(c, s.decision, base, false));
-  }
+  // In parallel: Rovo actions have a time limit.
+  const decisions = (
+    await Promise.all(
+      picked.map(async (r) => {
+        const s = await getDecision(c.app, r.pageId);
+        return s ? describe(c, s.decision, base, false) : null;
+      }),
+    )
+  ).filter((x) => x !== null);
   const counts = rows.reduce<Record<string, number>>((acc, r) => ((acc[HEALTH_WORDS[r.health]] = (acc[HEALTH_WORDS[r.health]] ?? 0) + 1), acc), {});
   return {
     filter: want,
@@ -99,7 +115,12 @@ export async function explainDecision(c: Clients, input: { pageId?: string; titl
   if (!pageId && input.title) {
     const q = String(input.title).toLowerCase();
     const { rows } = await listRegister(c.user, c.app);
-    const hits = rows.filter((r) => r.title.toLowerCase().includes(q));
+    // Words in any order: "Atlas launch" finds "Launch Atlas in Q2".
+    const words = q.split(/\W+/).filter((w) => w.length > 2);
+    const hits = rows.filter((r) => {
+      const t = r.title.toLowerCase();
+      return t.includes(q) || (words.length > 0 && words.every((w) => t.includes(w)));
+    });
     if (hits.length > 1 && !hits.some((h) => h.title.toLowerCase() === q))
       return { found: false, message: 'More than one decision matches. Ask which one.', matches: hits.slice(0, 10).map((h) => h.title) };
     pageId = (hits.find((h) => h.title.toLowerCase() === q) ?? hits[0])?.pageId;

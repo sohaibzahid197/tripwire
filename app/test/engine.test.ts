@@ -207,4 +207,19 @@ describe('Respond closes the Revisit item (US4)', () => {
     expect(fake.created).toHaveLength(0);
     expect((await svc.load('100'))!.revisitIssueKey).toBeUndefined();
   });
+
+  test('review round 2: a read failure after reaffirm does not re-trip the same value', async () => {
+    const { fake, engine, svc, tick } = await setup();
+    fake.issues.get('MSD-12')!.duedate = '2027-02-14';
+    await engine.checkDecision('100');
+    await svc.respond('100', { action: 'reaffirm', by: OWNER, note: 'ok' });
+    const created = fake.created.length;
+    fake.issues.delete('MSD-12');
+    tick('2026-12-05T13:00:00Z');
+    await engine.checkDecision('100');
+    fake.addIssue({ key: 'MSD-12', duedate: '2027-02-14' });
+    tick('2026-12-05T14:00:00Z');
+    expect(await engine.checkDecision('100')).toMatchObject({ health: 'healthy', newlyTripped: 0 });
+    expect(fake.created.length).toBe(created);
+  });
 });

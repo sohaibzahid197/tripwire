@@ -1,3 +1,5 @@
+> Superseded by VIDEO_SCRIPT.md (final).
+
 # Tripwire demo video script (target 3:30, hard limit < 5:00)
 
 **Rules:** public YouTube video, English, no music (or only royalty-free music you have the rights to), no third-party logos except Atlassian's own UI.
@@ -7,12 +9,12 @@
 
 | # | Time | Screen | Narration (read slowly) |
 |---|---|---|---|
-| 1 | 0:00–0:20 | "Launch Atlas in Q2" page, scrolled to the text above the card | "Teams make decisions in Confluence based on assumptions: *payments ships by February*, *fewer than five open blockers*. Then Jira moves on: a due date slips. Nobody goes back to the decision. Tripwire fixes that." |
+| 1 | 0:00–0:20 | "Launch Atlas in Q2" page, scrolled to the text above the card | "Teams make decisions in Confluence based on assumptions: *payments ships by February*, *no more than five open blockers*. Then Jira moves on: a due date slips. Nobody goes back to the decision. Tripwire fixes that." |
 | 2 | 0:20–0:35 | Tab 1: the register | "Tripwire keeps a register of every decision on the site. One is At risk, one needs review, one is healthy." |
-| 3 | 0:35–1:10 | Tab 2: the Atlas card; point at each assumption line, then the red one | "Here is the decision card: owner, date, and the assumptions it depends on. Each one is a tripwire on live data: a Jira due date, a status, a JQL count, a review date, or a Confluence page being edited. This one broke: the payments epic is now due 14 February, after the 31 January limit. The card shows when it broke and what it was before. Tripwire also opened a Revisit work item for the owner. Just one, never duplicated." |
+| 3 | 0:35–1:10 | Tab 2: the Atlas card; point at each assumption line, then the red one | "Here is the decision card: owner, date, and the assumptions it depends on. Each one is a tripwire on live data: a Jira due date, a status, a JQL count, a review date, or a Confluence page being edited. This one broke: the payments epic is now due after its limit (read the dates on the card). The card shows when it broke and what it was before. Tripwire also opened a Revisit work item for the owner. Just one, never duplicated." |
 | 4 | 1:10–1:30 | Tab 4: TRIPDEMO-1 → app actions → **Tripwire** panel | "From Jira, every issue shows which decisions depend on it, and lists only decisions on pages you can see." |
 | 5 | 1:30–2:05 | Tab 5: Ask Rovo → `@Tripwire` → "Which decisions are at risk and why?" | "Tripwire is also a Rovo agent. Anyone can ask which decisions are at risk. The answer comes only from real data: evidence, owner, links. Nothing invented. The same actions are an MCP server for other AI tools." |
-| 6 | 2:05–2:35 | Tab 2: **Respond → Reaffirm**, new limit 28 Feb 2027, note "Accept the slip; launch moves with it", Save | "The owner responds: reaffirm, revise or supersede, always with a note. The decision is Healthy again, the note goes into its history, and the Revisit item is closed with that note." |
+| 6 | 2:05–2:35 | Tab 2: **Respond → Reaffirm**, new limit: a date after the due date shown on the card, note "Accept the slip; launch moves with it", Save | "The owner responds: reaffirm, revise or supersede, always with a note. The decision is Healthy again, the note goes into its history, and the Revisit item is closed with that note." |
 | 7 | 2:35–3:10 | Tab 3: TRIPDEMO-2, move the Due date more than 3 weeks later (read the dates on screen on the day you record). Back to tab 2, click **Check now** | "Then the world moves again: mobile onboarding slips past its limit. Tripwire checks every hour; I'll click Check now. At risk again, with the new evidence and a new Revisit item." |
 | 8 | 3:10–3:30 | Tab 1: register, **Refresh**, then the Demo data box | "Judges: install it, click Load demo data, and you get this whole scenario in about a minute. Tripwire runs entirely on Atlassian Forge. No data leaves Atlassian." |
 

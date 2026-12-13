@@ -14,17 +14,17 @@
 ## Inspiration
 Decision logs remember what you decided. Tripwire tells you when the reasons stop being true.
 
-Product leads, engineering managers and PMO/ops teams make decisions on top of assumptions: "the payments epic ships two weeks before launch", "we'll have fewer than five open blockers". The decision goes on a Confluence page and the work moves on in Jira. When the assumption quietly breaks (a due date slips, a dependency is cancelled), nothing connects that change back to the decision. People often find out weeks later, in a status or steering meeting, while the team keeps spending on a plan whose reasons stopped being true. Decision logs record decisions. Nothing watches them. Review dates and Jira automation can't link a Jira change back to the Confluence decision, its owner and its history.
+Product leads, engineering managers and PMO/ops teams make decisions on top of assumptions: "the payments epic ships two weeks before launch", "we'll have fewer than five open blockers". The decision goes on a Confluence page and the work moves on in Jira. When the assumption quietly breaks (a due date slips, a dependency is cancelled), nothing connects that change back to the decision. People often find out weeks later, in a status or steering meeting, while the team keeps spending on a plan whose reasons stopped being true. Decision logs record decisions. Nothing watches them. Review dates and Jira automation don't know which decision rests on which Jira fact, so a slip never reaches the decision, its owner or its history.
 
 ## What it does
-When a Jira change breaks an assumption behind a Confluence decision, Tripwire marks the decision At risk, opens one Revisit item for its owner, and lets anyone ask Rovo why. The loop is: record → watch → break → Revisit in Jira → respond with a note → history.
+When a change in Jira or Confluence (or a passed review date) breaks an assumption behind a Confluence decision, Tripwire marks the decision At risk, opens one Revisit item for its owner, and lets anyone ask Rovo why. The loop is: record → watch → break → Revisit in Jira → respond with a note → history.
 
 Tripwire turns the assumptions behind a decision into **tripwires on live Atlassian data**:
 
 - **Decision card (Confluence macro):** owner, decision date and the assumptions it depends on. Each assumption shows Holds / No longer holds / Can't check, the current value and the value when it was added.
 - **Five kinds of tripwire:** Jira due date limit, Jira status/resolution, JQL count threshold, review date, and a Confluence page being edited.
 - **Hourly checks** plus **Check now**. When a tripwire breaks, the decision turns **At risk** with the evidence ("Due date 14 Feb 2027 is after the limit 1 Feb 2027").
-- **One Revisit work item** in Jira for the owner, linked to the issues that broke. Never duplicated.
+- **One Revisit work item** in Jira for the owner, linked to the issues that broke. One per at-risk decision (a stored claim prevents duplicates).
 - **Respond:** the owner reaffirms (optionally with new limits), revises or supersedes, always with a note. The note goes into the decision's history and closes the Revisit item.
 - **Jira issue panel:** every issue shows which decisions depend on it.
 - **Register:** every decision on the site, at-risk first, with filters.
