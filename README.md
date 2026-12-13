@@ -51,7 +51,7 @@ Before you start:
 
 1. In Confluence, open **Apps → Tripwire**.
 2. Under **Demo data**, choose a space, click **Load demo data**, then **Load**. In about a minute you get:
-   - a Jira project **TRIPDEMO** with 12 issues (if you loaded the demo before, the key may be TRIPDEMO2; use that key below);
+   - a Jira project **TRIPDEMO** with 12 issues (if you loaded the demo before, the key may be TRIPDEMO2, TRIPDEMO3 and so on; use that key below);
    - three decision pages:
      - "Launch Atlas in Q2" is **At risk** (the payments epic's due date moved past its limit) and has a **Revisit** item;
      - "Use one vendor for support tooling" is **Healthy**;
@@ -90,7 +90,7 @@ The agent needs Rovo turned on for the site (an org admin does this in Atlassian
 > **Which decisions are at risk and why?**
 > There is 1 decision at risk: **Decision: Launch Atlas in Q2 (demo)**, owner Sohaib Zahid. Assumption "Payments epic ships at least two weeks before launch". Observed: "Due 13 Feb 2027 · limit 30 Jan 2027". Limit: "30 Jan 2027". Stopped holding: "5 Dec 2026, 23:14 UTC". Jira issue: TRIPDEMO-1: Payments epic: card checkout for Atlas. Revisit item: TRIPDEMO-13: Revisit: Launch Atlas in Q2.
 >
-> (Recorded on our test site on 13 Dec 2026; see the screenshot below. Dates depend on the day you load the demo.)
+> (Recorded on our test site on 13 Dec 2026; see the screenshot above. Dates depend on the day you load the demo.)
 >
 > **Explain "Move HQ to Mars"**
 > I don't see any decision titled "Move HQ to Mars" that you have permission to view.

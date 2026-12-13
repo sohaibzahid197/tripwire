@@ -1,3 +1,5 @@
+> **Superseded.** This is an old draft. The final video script is video/SCRIPT_V2.md.
+
 # Tripwire: final video script (about 4:00, limit 5:00)
 
 > Recorded 13 Dec 2026 as video/tripwire-demo-silent.mp4 (4:36). In the recording the slip (scene 8) comes before Respond (scene 7). Timed lines to read: video/VOICE_LINES.md.

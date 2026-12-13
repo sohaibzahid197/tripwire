@@ -1,3 +1,5 @@
+> **Superseded.** This is an old draft. The final video script is video/SCRIPT_V2.md.
+
 # Voice lines for video/tripwire-demo-silent.mp4 (4:36)
 
 Read slowly and calmly. Each line fits inside its time window; pause if you finish early.

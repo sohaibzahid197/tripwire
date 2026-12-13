@@ -1,3 +1,5 @@
+> **Superseded.** This is an old draft. The final video script is video/SCRIPT_V2.md.
+
 > Superseded by VIDEO_SCRIPT.md (final).
 
 # Tripwire demo video script (target 3:30, hard limit < 5:00)

@@ -2,3 +2,4 @@ node_modules/
 .env
 
 video/*.mp4
+.DS_Store
