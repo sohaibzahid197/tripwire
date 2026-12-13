@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
   Box,
   Button,
@@ -322,14 +322,17 @@ function RespondModal(props: { decision: Decision; onClose: () => void; onSaved:
   const [note, setNote] = useState('');
   const [supersededBy, setSupersededBy] = useState('');
   const [limits, setLimits] = useState<Record<string, string>>({});
+  const sending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const broken = props.decision.tripwires.filter((t) => t.state === 'tripped');
 
   const save = async () => {
+    if (sending.current) return; // a second click before the first save finishes
     if (!note.trim()) return setError('Add a short note explaining your response');
     if (action === 'supersede' && !supersededBy.trim()) return setError('Say which decision replaces this one');
     setBusy(true);
+    sending.current = true;
     setError(null);
     try {
       const payload =
@@ -340,6 +343,7 @@ function RespondModal(props: { decision: Decision; onClose: () => void; onSaved:
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
+      sending.current = false;
     }
   };
 

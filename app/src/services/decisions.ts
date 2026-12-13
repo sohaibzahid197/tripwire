@@ -146,6 +146,10 @@ export class DecisionService {
   async respond(pageId: string, r: ResponseInput): Promise<Decision> {
     if (!r.note?.trim()) throw new AppError('validation', 'Add a short note explaining your response');
     const saved = await this.mutate(pageId, (d) => {
+      // The same response sent twice (double click, client retry) is saved once.
+      const type = r.action === 'reaffirm' ? 'reaffirmed' : r.action === 'revise' ? 'revised' : 'superseded';
+      const now = this.deps.now().getTime();
+      if (d.history.slice(0, 5).some((h) => h.type === type && h.by === r.by && h.detail === r.note && now - Date.parse(h.at) < 120_000)) return d;
       let next: Decision;
       try {
         next = respond(d, { ...r, now: this.deps.now().toISOString() } as Response);

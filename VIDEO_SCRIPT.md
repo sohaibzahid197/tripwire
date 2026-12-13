@@ -1,5 +1,7 @@
 # Tripwire: final video script (about 4:00, limit 5:00)
 
+> Recorded 13 Dec 2026 as video/tripwire-demo-silent.mp4 (4:36). In the recording the slip (scene 8) comes before Respond (scene 7). Timed lines to read: video/VOICE_LINES.md.
+
 Short, easy English. Read slowly. Every value you say must be the one on screen that day (demo dates move with the day you load the demo).
 
 **Before recording**

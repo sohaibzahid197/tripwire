@@ -222,4 +222,14 @@ describe('Respond closes the Revisit item (US4)', () => {
     expect(await engine.checkDecision('100')).toMatchObject({ health: 'healthy', newlyTripped: 0 });
     expect(fake.created.length).toBe(created);
   });
+
+  test('demo recording: the same response sent twice is saved once', async () => {
+    const { fake, engine, svc } = await setup();
+    fake.issues.get('MSD-12')!.duedate = '2027-02-14';
+    await engine.checkDecision('100');
+    await svc.respond('100', { action: 'reaffirm', by: OWNER, note: 'Accept the slip' });
+    await svc.respond('100', { action: 'reaffirm', by: OWNER, note: 'Accept the slip' });
+    const d = (await svc.load('100'))!;
+    expect(d.history.filter((h) => h.type === 'reaffirmed')).toHaveLength(1);
+  });
 });
