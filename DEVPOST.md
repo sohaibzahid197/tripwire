@@ -9,7 +9,7 @@
 **Installation link:** the distribution link in README.md (production, Confluence + Jira)
 **Code:** https://github.com/sohaibzahid197/tripwire (MIT)
 **Built with:** Atlassian Forge, UI Kit, Rovo agents, Forge MCP (rovo:mcp), TypeScript, Jest
-**Image gallery (upload in this order):** docs/screenshots/at-risk-card.jpg, register.jpg, jira-panel.jpg, rovo-answer.jpg, respond.jpg, healthy-again.jpg. All are real frames from the demo video (13 Dec 2026).
+**Image gallery (upload in this order):** docs/screenshots/at-risk-card.jpg, register.jpg, jira-panel.jpg, rovo-answer.jpg, respond.jpg, healthy-again.jpg. Five are frames from the final demo video; register.jpg is a real screenshot of the register page (13 Dec 2026).
 
 ---
 
@@ -27,7 +27,7 @@ Tripwire turns the assumptions behind a decision into **tripwires on live Atlass
 
 - **Decision card (Confluence macro):** owner, decision date and the assumptions it depends on. Each assumption shows Holds / No longer holds / Can't check, the current value and the value when it was added.
 - **Five kinds of tripwire:** Jira due date limit, Jira status/resolution, JQL count threshold, review date, and a Confluence page being edited.
-- **Hourly checks** plus **Check now**. When a tripwire breaks, the decision turns **At risk** with the evidence ("Due date 14 Feb 2027 is after the limit 1 Feb 2027").
+- **Hourly checks** plus **Check now**. When a tripwire breaks, the decision turns **At risk** with the evidence ("Due date 21 Feb 2027 is after the limit 7 Feb 2027").
 - **One Revisit work item** in Jira for the owner, linked to the issues that broke. One per at-risk decision (a stored claim prevents duplicates).
 - **Respond:** the owner reaffirms (optionally with new limits), revises or supersedes, always with a note. The note goes into the decision's history and closes the Revisit item.
 - **Jira issue panel:** every issue shows which decisions depend on it.
@@ -83,4 +83,4 @@ Built entirely on Forge: Confluence macro (UI Kit), Confluence global page, Jira
 The Tripwire agent is useful because the data behind it doesn't exist anywhere else: which decisions rest on which Jira facts, and which of those have broken. Its four actions (`list-decisions`, `explain-decision`, `decisions-for-issue`, `suggest-tripwires`) are reusable by any Rovo agent and are also exposed as an MCP server. They run as the asking user, return only facts and links, and the agent is instructed never to invent decisions, values or people. Tested live with questions about at-risk decisions, issue dependencies (two actions in one answer) and a decision that doesn't exist, which it correctly says it can't find; plus unit tests for every action, including hidden pages.
 
 ## Judge setup
-See README.md → "Install (judges)" and "Try it in 2 minutes". Rovo is optional: only the agent step needs it. We tested the agent live on our development site; Rovo was not turned on for the clean production test site. To judge the agent without Rovo, see docs/screenshots/rovo-answer.jpg or the video at 0:48–1:10. Judges can also call the same four tools without Rovo, from any MCP client (we used the free MCP Inspector): see skill.md → "Connecting".
+See README.md → "Install (judges)" and "Try it in 2 minutes". Rovo is optional: only the agent step needs it. We tested the agent live on our development site; Rovo was not turned on for the clean production test site. To judge the agent without Rovo, see docs/screenshots/rovo-answer.jpg or the video at 0:43–1:01. Judges can also call the same four tools without Rovo, from any MCP client (we used the free MCP Inspector): see skill.md → "Connecting".
