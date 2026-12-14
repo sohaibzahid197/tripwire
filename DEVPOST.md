@@ -5,7 +5,7 @@
 **Tagline:** Decisions that warn you when the assumptions behind them stop being true.
 **Category:** Apps for Business Teams
 **Bonus prize:** Best Agents: rovo:agent "Tripwire" with four reusable read-only rovo actions (also served through rovo:mcp, with skill.md). It uses the open Confluence page or Jira issue when no input is given.
-**Video:** <YouTube link, set to Public before submitting>
+**Video:** https://youtu.be/JQdGBzYvWqI
 **Installation link:** the distribution link in README.md (production, Confluence + Jira)
 **Code:** https://github.com/sohaibzahid197/tripwire (MIT)
 **Built with:** Atlassian Forge, UI Kit, Rovo agents, Forge MCP (rovo:mcp), TypeScript, Jest

@@ -2,6 +2,8 @@
 
 **Decisions that warn you when the assumptions behind them stop being true.**
 
+**Demo video (1:46):** https://youtu.be/JQdGBzYvWqI
+
 Teams make decisions in Confluence based on assumptions like "the payments epic ships by 1 Feb" or "we'll have fewer than 5 open blockers". Then the world moves: a due date slips in Jira, a dependency gets cancelled. Nobody goes back to the decision.
 
 It is built for product leads, engineering managers and PMO/ops teams who record decisions in Confluence and track the work in Jira. Tripwire watches those assumptions. When one breaks:
